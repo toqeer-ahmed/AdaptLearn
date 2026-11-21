@@ -19,14 +19,20 @@ from app.services.progress_service import (
     ProgressService,
     get_progress_service,
 )
+from app.services.quiz_service import (
+    QuizService,
+    get_quiz_service,
+)
 
 __all__ = [
     "AdaptiveService",
     "AnalyticsService",
     "AuthService",
     "ProgressService",
+    "QuizService",
     "get_adaptive_service",
     "get_analytics_service",
     "get_auth_service",
     "get_progress_service",
+    "get_quiz_service",
 ]

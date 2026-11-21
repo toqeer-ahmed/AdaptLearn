@@ -23,6 +23,7 @@ from app.repositories.progress_repository import (
     AttemptRecord,
     get_progress_repository,
 )
+from app.repositories.quiz_repository import get_quiz_repository
 
 
 @pytest.fixture(autouse=True)
@@ -30,11 +31,14 @@ def reset_repositories():
     """Ensure in-memory repository stores are cleanly reset before and after each test."""
     p_repo = get_progress_repository()
     a_repo = get_adaptive_repository()
+    q_repo = get_quiz_repository()
     p_repo.clear()
     a_repo.clear()
+    q_repo.clear()
     yield
     p_repo.clear()
     a_repo.clear()
+    q_repo.clear()
 
 
 @pytest.fixture
@@ -217,6 +221,8 @@ class TestCrossModuleAuthorizationAndSecurity:
             ("GET", "/api/v1/courses/100/analytics/mastery-distribution"),
             ("GET", "/api/v1/courses/100/analytics/student-roster"),
             ("GET", "/api/v1/courses/100/analytics/questions"),
+            ("GET", "/api/v1/courses/100/quizzes"),
+            ("GET", "/api/v1/quizzes/100"),
         ]
         for method, path in endpoints:
             if method == "GET":

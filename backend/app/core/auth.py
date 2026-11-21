@@ -162,3 +162,8 @@ def require_role(allowed_roles: list[str] | str) -> Callable[[CurrentUser], Curr
         return current_user
 
     return role_checker
+
+
+# Reusable pre-configured role dependencies
+require_instructor = require_role(["instructor"])
+require_student = require_role(["student"])
