@@ -9,6 +9,8 @@ Module 5 reads data across modules 1 to 4 to build read-only analytical aggregat
 It avoids duplicating grading or mastery classification logic.
 """
 
+import logging
+
 from app.engine.mastery_calculator import MasteryCalculator
 from app.repositories.adaptive_repository import (
     AdaptiveRepository,
@@ -27,6 +29,8 @@ from app.schemas.analytics import (
     StudentTopicMasteryItem,
     TopicMasteryDistributionItem,
 )
+
+logger = logging.getLogger(__name__)
 
 
 class AnalyticsService:

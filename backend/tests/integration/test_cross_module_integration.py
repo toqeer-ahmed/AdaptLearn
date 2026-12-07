@@ -112,6 +112,7 @@ class TestCrossModuleEndToEndPipeline:
         recalc_res = client.post(
             f"/api/v1/courses/{course_id}/recalculate-mastery",
             json=attempt_payload,
+            headers=instructor_headers,
         )
         assert recalc_res.status_code == 200
         recalc_data = recalc_res.json()

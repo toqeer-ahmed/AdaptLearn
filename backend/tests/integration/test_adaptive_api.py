@@ -6,6 +6,7 @@ Requirements Traceability:
 - FR-20: View and update adaptive parameters per course (GET/PUT /courses/{id}/adaptive-settings).
 - FR-18 & FR-19: Get ordered recommendations with pedagogical rationales (GET /courses/{id}/recommendations).
 - NFR-05 & NFR-15: Strict architectural layering (Router -> Service -> Repository -> Database; Service -> Engine).
+- NFR-04 & NFR-06: Authentication and course ownership authorization (FND-01).
 """
 import pytest
 from fastapi.testclient import TestClient
@@ -13,6 +14,7 @@ from fastapi.testclient import TestClient
 from app.engine.recommendation_strategy import TopicRecommendationInput
 from app.main import app
 from app.repositories.adaptive_repository import get_adaptive_repository
+from app.repositories.progress_repository import get_progress_repository
 
 
 @pytest.fixture(autouse=True)
@@ -30,12 +32,30 @@ def client():
     return TestClient(app)
 
 
+@pytest.fixture
+def instructor_headers():
+    """Instructor authentication headers."""
+    return {"Authorization": "Bearer token-1-instructor"}
+
+
+@pytest.fixture
+def student_headers():
+    """Student authentication headers."""
+    return {"Authorization": "Bearer token-101-student"}
+
+
 class TestAdaptiveSettingsEndpoints:
     """Validate GET and PUT /courses/{id}/adaptive-settings (FR-20, TC-20-1..TC-20-3)."""
 
-    def test_get_default_adaptive_settings(self, client):
+    @pytest.fixture(autouse=True)
+    def setup_course_owner(self):
+        """Ensure Course 101 is owned by Instructor 1."""
+        progress_repo = get_progress_repository()
+        progress_repo.set_course_owner(101, 1)
+
+    def test_get_default_adaptive_settings(self, client, instructor_headers):
         """GET /courses/{id}/adaptive-settings returns M1 default baseline parameters."""
-        response = client.get("/api/v1/courses/101/adaptive-settings")
+        response = client.get("/api/v1/courses/101/adaptive-settings", headers=instructor_headers)
         assert response.status_code == 200
         data = response.json()
 
@@ -48,14 +68,14 @@ class TestAdaptiveSettingsEndpoints:
         assert data["proficient_threshold"] == 0.80
         assert data["min_responses"] == 3
 
-    def test_update_adaptive_settings_fr_20(self, client):
+    def test_update_adaptive_settings_fr_20(self, client, instructor_headers):
         """PUT /courses/{id}/adaptive-settings updates course parameters successfully."""
         update_payload = {
             "window_size": 5,
             "medium_weight": 1.5,
             "hard_weight": 2.0,
         }
-        response = client.put("/api/v1/courses/101/adaptive-settings", json=update_payload)
+        response = client.put("/api/v1/courses/101/adaptive-settings", json=update_payload, headers=instructor_headers)
         assert response.status_code == 200
         data = response.json()
 
@@ -68,37 +88,40 @@ class TestAdaptiveSettingsEndpoints:
         assert data["weak_threshold"] == 0.50
 
         # Verify persistence on subsequent GET
-        get_res = client.get("/api/v1/courses/101/adaptive-settings")
+        get_res = client.get("/api/v1/courses/101/adaptive-settings", headers=instructor_headers)
         assert get_res.status_code == 200
         assert get_res.json()["window_size"] == 5
         assert get_res.json()["medium_weight"] == 1.5
 
-    def test_update_adaptive_settings_rejects_inverted_thresholds(self, client):
+    def test_update_adaptive_settings_rejects_inverted_thresholds(self, client, instructor_headers):
         """PUT /courses/{id}/adaptive-settings rejects weak_threshold >= proficient_threshold."""
         invalid_payload = {
             "weak_threshold": 0.85,
             "proficient_threshold": 0.80,
         }
-        response = client.put("/api/v1/courses/101/adaptive-settings", json=invalid_payload)
+        response = client.put("/api/v1/courses/101/adaptive-settings", json=invalid_payload, headers=instructor_headers)
         assert response.status_code in (400, 422)
 
-    def test_update_adaptive_settings_rejects_negative_window_size(self, client):
+    def test_update_adaptive_settings_rejects_negative_window_size(self, client, instructor_headers):
         """PUT /courses/{id}/adaptive-settings rejects window_size < 1."""
         invalid_payload = {"window_size": 0}
-        response = client.put("/api/v1/courses/101/adaptive-settings", json=invalid_payload)
+        response = client.put("/api/v1/courses/101/adaptive-settings", json=invalid_payload, headers=instructor_headers)
         assert response.status_code in (400, 422)
 
 
 class TestRecommendationsEndpoint:
     """Validate GET /courses/{id}/recommendations (FR-18, FR-19, TC-18-1..TC-18-6)."""
 
-    def test_get_recommendations_tc_18_3_scenario(self, client, reset_repository):
+    def test_get_recommendations_tc_18_3_scenario(self, client, reset_repository, student_headers):
         """GET /courses/{id}/recommendations returns ordered topics per TC-18-3:
         Topic A (Developing, prereq of B), Topic B (Weak), Topic C (Weak, lowest score),
         Topic D (Proficient), Topic E (Not Assessed).
         Expected order: C, A, B, E; D is absent.
         """
         course_id = 200
+        progress_repo = get_progress_repository()
+        progress_repo.enroll_student(101, course_id)
+
         topics = [
             TopicRecommendationInput(topic_id=1, name="Topic A", mastery_level="Developing", score=0.60, prerequisites=()),
             TopicRecommendationInput(topic_id=2, name="Topic B", mastery_level="Weak", score=0.40, prerequisites=(1,)),
@@ -108,7 +131,7 @@ class TestRecommendationsEndpoint:
         ]
         reset_repository.set_course_topics(course_id, topics)
 
-        response = client.get(f"/api/v1/courses/{course_id}/recommendations")
+        response = client.get(f"/api/v1/courses/{course_id}/recommendations", headers=student_headers)
         assert response.status_code == 200
         data = response.json()
 
@@ -122,9 +145,12 @@ class TestRecommendationsEndpoint:
             assert "rationale" in r
             assert len(r["rationale"]) > 0
 
-    def test_get_recommendations_with_limit(self, client, reset_repository):
+    def test_get_recommendations_with_limit(self, client, reset_repository, student_headers):
         """GET /courses/{id}/recommendations respects limit query parameter."""
         course_id = 201
+        progress_repo = get_progress_repository()
+        progress_repo.enroll_student(101, course_id)
+
         topics = [
             TopicRecommendationInput(topic_id=1, name="A", mastery_level="Weak", score=0.10),
             TopicRecommendationInput(topic_id=2, name="B", mastery_level="Weak", score=0.20),
@@ -132,7 +158,7 @@ class TestRecommendationsEndpoint:
         ]
         reset_repository.set_course_topics(course_id, topics)
 
-        response = client.get(f"/api/v1/courses/{course_id}/recommendations?limit=2")
+        response = client.get(f"/api/v1/courses/{course_id}/recommendations?limit=2", headers=student_headers)
         assert response.status_code == 200
         data = response.json()
         assert len(data["recommendations"]) == 2
@@ -142,14 +168,18 @@ class TestRecommendationsEndpoint:
 class TestRecalculateMasteryEndpoint:
     """Validate POST /courses/{id}/recalculate-mastery (FR-16, TC-16-1)."""
 
-    def test_recalculate_mastery_tc_16_1(self, client):
+    def test_recalculate_mastery_tc_16_1(self, client, instructor_headers):
         """POST /courses/{id}/recalculate-mastery recalculates mastery from attempt responses.
         TC-16-1: 4 responses (Easy correct, Medium correct, Hard incorrect, Medium incorrect)
         Expected: Score = 0.375, Level = 'Weak'.
         """
+        course_id = 300
+        progress_repo = get_progress_repository()
+        progress_repo.set_course_owner(course_id, 1)
+
         payload = {
             "student_id": 42,
-            "course_id": 300,
+            "course_id": course_id,
             "responses": [
                 {"question_id": 1, "topic_id": 10, "difficulty": "Easy", "is_correct": True},
                 {"question_id": 2, "topic_id": 10, "difficulty": "Medium", "is_correct": True},
@@ -157,12 +187,12 @@ class TestRecalculateMasteryEndpoint:
                 {"question_id": 4, "topic_id": 10, "difficulty": "Medium", "is_correct": False},
             ],
         }
-        response = client.post("/api/v1/courses/300/recalculate-mastery", json=payload)
+        response = client.post(f"/api/v1/courses/{course_id}/recalculate-mastery", json=payload, headers=instructor_headers)
         assert response.status_code == 200
         data = response.json()
 
         assert data["student_id"] == 42
-        assert data["course_id"] == 300
+        assert data["course_id"] == course_id
         updated = data["updated_topics"]
         assert len(updated) == 1
         topic_res = updated[0]

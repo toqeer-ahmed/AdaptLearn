@@ -1,6 +1,6 @@
 import json
 
-from pydantic import field_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -25,6 +25,10 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
     ALLOW_DEV_TOKENS: bool = True  # Strict: False in production environments
 
+    # Application Logging (SE423 Defensive Programming & Audit Compliance)
+    LOG_LEVEL: str = "INFO"
+    LOG_FORMAT: str = "%(asctime)s [%(levelname)s] %(name)s: %(message)s"
+
     @field_validator("BACKEND_CORS_ORIGINS", mode="before")
     @classmethod
     def assemble_cors_origins(cls, v: str | list[str]) -> list[str]:
@@ -33,6 +37,16 @@ class Settings(BaseSettings):
                 return [i.strip() for i in v.split(",") if i.strip()]
             return json.loads(v)
         return v
+
+    @model_validator(mode="after")
+    def validate_production_security(self) -> "Settings":
+        """Validate critical production security invariants (FND-02, NFR-03, NFR-04)."""
+        if self.ENVIRONMENT.lower() == "production":
+            if self.ALLOW_DEV_TOKENS:
+                raise ValueError("ALLOW_DEV_TOKENS must be False in production environments.")
+            if self.JWT_SECRET_KEY == "adaptlearn-dev-jwt-secret-key-must-be-at-least-32-bytes-long-for-hs256":
+                raise ValueError("In production, JWT_SECRET_KEY must be configured with a secure non-default secret.")
+        return self
 
     model_config = SettingsConfigDict(
         env_file=".env",

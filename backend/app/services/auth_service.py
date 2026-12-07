@@ -8,6 +8,7 @@ Requirements Traceability:
 - NFR-05: Server-side access control.
 - AGENTS.md Rule 2: Service calls Repository and Core Security only.
 """
+import logging
 
 from fastapi import HTTPException, status
 
@@ -24,6 +25,8 @@ from app.schemas.auth import (
     UserResponse,
 )
 
+logger = logging.getLogger(__name__)
+
 
 class AuthService:
     """Service handling user registration, authentication, and token generation."""
@@ -38,8 +41,10 @@ class AuthService:
             HTTPException(409): If email address is already registered.
             HTTPException(400): If validation rules are violated.
         """
+        logger.info("Processing user registration for email: %s, role: %s", payload.email, payload.role)
         existing = self.user_repo.get_by_email(payload.email)
         if existing is not None:
+            logger.warning("Registration conflict: email '%s' is already registered", payload.email)
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail=f"Email address '{payload.email}' is already registered",
@@ -52,6 +57,7 @@ class AuthService:
             password_hash=password_hash,
             role=payload.role,
         )
+        logger.info("User registered successfully: id=%s, email=%s, role=%s", user.id, user.email, user.role)
 
         return UserResponse(
             id=user.id,
@@ -67,8 +73,10 @@ class AuthService:
             HTTPException(401): For non-existent email or invalid password
                                 (identical generic message to prevent enumeration).
         """
+        logger.info("Processing authentication request for email: %s", payload.email)
         user = self.user_repo.get_by_email(payload.email)
         if user is None or not verify_password(payload.password, user.password_hash):
+            logger.warning("Authentication failure: invalid credentials for email '%s'", payload.email)
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Invalid email or password",
@@ -76,6 +84,7 @@ class AuthService:
             )
 
         if not user.is_active:
+            logger.warning("Authentication rejected: account deactivated for user_id=%s", user.id)
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="User account is deactivated",
@@ -87,6 +96,7 @@ class AuthService:
             "email": user.email,
         }
         access_token = create_access_token(data=token_data)
+        logger.info("User authenticated successfully: user_id=%s, role=%s", user.id, user.role)
 
         return TokenResponse(
             access_token=access_token,

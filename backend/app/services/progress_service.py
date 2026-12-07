@@ -9,6 +9,8 @@ Module 5 reads data from Modules 1 to 4; it contains read-only dashboard assembl
 reusing mastery calculation and recommendation logic without duplication.
 """
 
+import logging
+
 from app.engine.mastery_calculator import MasteryCalculator
 from app.engine.recommendation_strategy import (
     RuleBasedRecommendationStrategy,
@@ -29,6 +31,8 @@ from app.schemas.progress import (
     StudentProgressResponse,
     TopicProgressItem,
 )
+
+logger = logging.getLogger(__name__)
 
 
 class ProgressService:
