@@ -1,7 +1,7 @@
 # Milestone 3 Final Quality Audit and CAPA Closure
 
 **Project:** AdaptLearn · **Course:** SE431 M3, "Final audit & CAPA closure" · **Auditor:** Toqeer Ahmed (SQA lead) · **Date:** 7 Dec 2026
-**System audited:** `main` after PR #5 (`c34d02e`) plus PR #6 (`feature/m3-quality-refactor`, head `f60c1d4`)
+**System audited:** `main` after PRs #5 to #11 (final build; code measured at `2bea4a9`)
 
 **Independence note:** the auditor is also the author of M3 and M5, and of the R1, R2 and R5 changes. Every closure below is therefore backed by an automated test or a tool run, not by the auditor's judgement. Mustajaab and Hiba review this audit through the PR that adds it.
 
@@ -17,16 +17,16 @@ The audit reviewed every earlier quality finding source against the final build:
 | Defect log (IEEE 1044) | [defect_log.md](defect_log.md) | Status reconciled with code and tests |
 | CAPA log | [capa_log.md](capa_log.md) | Had 0 records while the defect log cited 22 CAPA IDs. Reconciled in §3 |
 | Static analysis | [static_analysis_report.md](static_analysis_report.md) | Ruff, the new C901 gate and MyPy re-run |
-| Testing | [test_execution_report.md](test_execution_report.md) | Full suite with coverage; new failure-injection suite |
+| Testing | [test_execution_report.md](test_execution_report.md) | Full suite with coverage; new failure-injection suite. Refreshed by Mustajaab Ul Fida Qadri. This audit cites only its totals (489 passed, 95%) |
 | M2 reports vs repository | `docs/milestone2/*` | Claims checked against files and commits (§4) |
 
 ## 2. Re-verification results on the final build
 
 | Check | Command | Result |
 |---|---|---|
-| Backend tests | `pytest tests -q --cov=app` | **440 passed**, 0 failed, 94% line coverage |
+| Backend tests | `pytest tests -q --cov=app` | **489 passed**, 0 failed, 95% line coverage (2,984 statements) |
 | Lint | `ruff check .` | All checks passed |
-| Complexity gate | ruff C90, max 10 (CI) | Passes. 2 temporary per-file ignores remain (R3, R4) |
+| Complexity gate | ruff C90, max 10 (CI) | Passes with no per-file ignores (removed in `2bea4a9`). 0 functions over McCabe 10 |
 | Architecture | `tests/architecture/test_layers.py` | 12 passed (engine isolation; routers do not import repositories or models) |
 | Frontend | `oxlint src` / `npm test` / `vite build` | 0 warnings, 0 errors / 4 passed / built |
 | CI | GitHub Actions on PR #6 branch push | Passed |
@@ -47,7 +47,7 @@ The audit reviewed every earlier quality finding source against the final build:
 | CAPA-MOD-001 | M1 course management not merged | **Closed in M3** | PR #5; FR-04..07 tests (`test_course_api.py`, `test_course_service.py`) pass |
 | CAPA-FE-001 | Assessment view "preview mode" | **Closed in M3 (re-classified)** | Code review found that `AssessmentView.jsx` already calls the live quiz API (list, start, submit, results). The M2 report understated it. To be confirmed in the demo rehearsal |
 | CAPA-FND-006 | Recommendations ignore `student_id` | Retained-Open | S2. Students now receive their own recommendations through `get_recommendations_for_viewer`. The instructor path is still course-level. Needs a requirement decision (FR-18 per-student vs course view) |
-| CAPA-FND-007, 008, 011 | Score denominator counts soft-deleted questions; `has_quiz_questions` table; idempotency key ignored | Retained-Open | S2, quiz module. Owner Mustajaab. Not fixed during R3, which is behaviour-preserving by definition. Scheduled after R3 so the refactoring and the behaviour change stay separately verifiable |
+| CAPA-FND-007, 008, 011 | Score denominator counts soft-deleted questions; `has_quiz_questions` table; idempotency key ignored | Retained-Open | S2, quiz module. Owner Mustajaab. Not fixed during R3, which is behaviour-preserving by definition. The fix is a separate change after R3, so the refactoring and the behaviour change stay separately verifiable |
 | CAPA-FND-009, 010, 012 | `order_index` default; inactive-prerequisite mismatch; `QuestionUpdate` validator | Retained-Open | S2, data validation. Owners Hiba and Mustajaab. No M3 evidence of user impact on the happy path. Each needs a failing test first |
 
 ### 3.2 CAPAs raised in M3
@@ -57,11 +57,11 @@ The audit reviewed every earlier quality finding source against the final build:
 | CAPA-M3-01 | Two divergent code lines: M2 hardening uncommitted locally; M1/M4 only on `main` (assessment) | Work was integrated by "copying into a local workspace" instead of PRs. There was no rule that all work is pushed, and CI only ran on `main` | PR #5: 7 commits pushed, 14 conflicts resolved | CI now runs on every branch push; SQAP §4.4 merge policy; `.gitattributes` removes CRLF churn | **Closed** |
 | CAPA-M3-02 | Alembic head did not create `courses`, `topics`, `topic_prerequisites` (assessment) | M1 models were merged without a migration. The parity test only checked a hard-coded table list | Migration `64efac80ab14` | `test_migrations_at_head_match_orm_with_no_pending_changes` uses Alembic autogenerate, so any future unmigrated model fails CI | **Closed** |
 | CAPA-M3-03 | FND-29: routers import repositories | No automated check enforced the router rule (only the engine rule was tested) | R1 refactoring (`767c780`) | New AST test (`5cfba2e`) fails on any router importing `app.repositories` or `app.models` | **Closed** |
-| CAPA-M3-04 | FND-37: high complexity (`get_current_user` 16, `submit_quiz_attempt` 17, `get_learning_path` 19) | There was no complexity threshold in lint or CI | R2 (16 → 6); R3 and R4 assigned | Ruff C90 gate (max 10) in CI (`747587d`). Caught a regression on day one (§ R5 in refactoring log) | **Partially closed**: R3/R4 open with temporary per-file ignores |
+| CAPA-M3-04 | FND-37: high complexity (`get_current_user` 16, `submit_quiz_attempt` 17, `get_learning_path` 19) | There was no complexity threshold in lint or CI | R2 (`d4e0d0d`, 16 → 6); R3 (PR #9, 17 → 1); R4 (PR #8, 19 → 2). Each refactoring has characterization tests (20 for R3, 29 for R4) | Ruff C90 gate (max 10) in CI (`747587d`). Caught a regression on day one (§ R5 in refactoring log). Temporary per-file ignores removed in `2bea4a9`; 0 functions over McCabe 10 | **Closed** (fix plus passing tests) |
 | CAPA-M3-05 | Database error during authentication returned plain-text 500 (failure injection) | Exception handlers only covered `HTTPException` and validation errors. Failure paths were never tested | `SQLAlchemyError` and catch-all handlers (`c73215d`) | `test_failure_injection.py` (7 tests) runs in CI | **Closed** |
 | CAPA-M3-06 | FND-36: CI lacked lint and coverage | The original workflow only ran pytest and build | CI has ruff, a coverage gate of 60%, oxlint and frontend tests (`68e85a4`) | Gates are documented in SQAP §4.3. Unpinned `requirements.txt` remains | **Partially closed** |
 | CAPA-M3-07 | MyPy: 81 errors vs "0" claimed in the M2 report | Legacy `Column()` declarations, and the M2 claim was not re-run (it was "reported", not "verified") | None yet | Report provenance rule: only claims re-run in the same session are labelled "verified" | **Retained-Open**: migration to `Mapped[...]` deferred post-M3, with no runtime impact |
-| CAPA-M3-08 | Quiz submission error `detail` includes the raw exception text (`{exc!s}`), so internal details are disclosed (failure-injection observation) | The handler formats the exception into the client message | Owner Mustajaab, during or after R3: return a generic message and log details | The R5 envelope pattern is the reference | **Retained-Open** (S2, information disclosure) |
+| CAPA-M3-08 | Quiz submission error `detail` includes the raw exception text (`{exc!s}`), so internal details are disclosed (failure-injection observation) | The handler formats the exception into the client message | Owner Mustajaab. Deliberately not changed in R3 (behaviour-preserving). Still open: return a generic message and log details | The R5 envelope pattern is the reference | **Retained-Open** (S2, information disclosure) |
 | CAPA-M3-09 | `main` has no branch protection, so the CI gate is not technically enforced (GitHub API) | Repository created without protection rules | Branch protection on `main` requiring both CI checks (GitHub API, 7 Dec 2026) | Review approval and admin enforcement not required; recorded in SQAP §6.3 | **Closed** |
 
 ### 3.3 Fagan findings, final disposition (40)
@@ -83,11 +83,11 @@ The 26 retained items are S2 or S3. None is S1. They are grouped in [fagan_findi
 | `backend/app/engine/exceptions.py` exists | File does not exist | Corrected in the M3 reports |
 | Course/learning-path files present on the reported branch | Present only on `main` until PR #5 | Resolved by PR #5 |
 | MyPy 0 issues | 81 on re-run | CAPA-M3-07 |
-| RTM and risk register "246 tests" vs report "260" | Stale headers | Refreshed in M3 (RTM, risk register owner Hiba) |
+| RTM and risk register "246 tests" vs report "260" | Stale headers and stale records | Refreshed in PR #11 (Hiba Zulfiqar): 21 risks, 47 RTM rows |
 | Assessment view "mock mode" | Uses the live API | CAPA-FE-001 re-classified |
 
 ## 5. Final quality status
 
-- **Meets M3 gates:** all tests pass (440), coverage 94% (≥ 60% required), lint and complexity gates in CI, layering enforced, no open S1 defects, refactoring evidence for R1, R2 and R5, CI green.
-- **Known open items (disclosed):** R3 and R4 refactorings (in progress by owners); 26 S2/S3 Fagan findings; MyPy typing debt; no load or usability testing (NFR-01, 02, 12, 13); SQLite only; no formal Fagan meeting; branch protection does not require review approval.
+- **Meets M3 gates:** all tests pass (489), coverage 95% (≥ 60% required), lint and complexity gates in CI with no per-file ignores, layering enforced, no open S1 defects, refactoring evidence for R1 to R5, CI green.
+- **Known open items (disclosed):** 26 S2/S3 Fagan findings; MyPy typing debt; no load or usability testing (NFR-01, 02, 12, 13); SQLite only; no formal Fagan meeting; branch protection does not require review approval.
 - **Conclusion:** the system is fit for academic M3 submission and demonstration. It is **not** production-ready, which is consistent with SQAP §5.1.3.

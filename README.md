@@ -13,7 +13,7 @@ AdaptLearn is an adaptive education platform. Instructors manage courses, topics
 | :--- | :--- | :--- | :--- |
 | **M1** | User & Course Management | Hiba Zulfiqar | Merged to `main` (PR #5) |
 | **M2** | Quiz & Assessment Engine | Mustajaab | Merged to `main` (PR #5) |
-| **M3** | Adaptive Learning Engine | Toqeer Ahmed | Implemented; quality refactor in PR #6 (`feature/m3-quality-refactor`) |
+| **M3** | Adaptive Learning Engine | Toqeer Ahmed | Implemented; quality refactor complete (R1 to R5, PRs #6 to #11) |
 | **M4** | Personalized Learning Paths | Hiba Zulfiqar | Merged to `main` (PR #5) |
 | **M5** | Progress Analytics & Dashboard | Toqeer Ahmed | Implemented |
 
@@ -118,7 +118,7 @@ npm run build
 
 The architecture tests in `backend/tests/architecture/test_layers.py` run as part of pytest.
 
-Measured on the M3 final build on 7 December 2026: 440 tests passing and 94% line coverage. The CI coverage gate is 60%. MyPy is not part of CI or the gates above.
+Measured on the M3 final build (`2bea4a9`) on 7 December 2026: 489 tests passing and 95% line coverage. The CI coverage gate is 60%. MyPy is not part of CI or the gates above.
 
 ---
 
@@ -136,7 +136,7 @@ Measured on the M3 final build on 7 December 2026: 440 tests passing and 94% lin
 - **Architecture**: [docs/architecture_overview.md](docs/architecture_overview.md)
 - **API contracts and decisions**: [docs/api.md](docs/api.md), [docs/decisions.md](docs/decisions.md)
 - **SQA plan and measurement**: [docs/sqa/SQAP.md](docs/sqa/SQAP.md) (IEEE 730 SQA plan), [docs/sqa/GQM.md](docs/sqa/GQM.md) (GQM programme)
-- **Milestone 3 audit and refactoring**: [docs/sqa/M3_final_audit.md](docs/sqa/M3_final_audit.md) (final audit and CAPA closure), [docs/sqa/refactoring/REFACTORING_LOG.md](docs/sqa/refactoring/REFACTORING_LOG.md) (R1, R2 and R5 before/after evidence; R3 and R4 in progress)
+- **Milestone 3 audit and refactoring**: [docs/sqa/M3_final_audit.md](docs/sqa/M3_final_audit.md) (final audit and CAPA closure), [docs/sqa/refactoring/REFACTORING_LOG.md](docs/sqa/refactoring/REFACTORING_LOG.md) (R1 to R5 before/after evidence)
 - **Milestone 2 reports**: [docs/M2_SUBMISSION_PACKAGE.md](docs/M2_SUBMISSION_PACKAGE.md), [docs/FINAL_M2_AUDIT.md](docs/FINAL_M2_AUDIT.md), [docs/milestone2/](docs/milestone2/), and [docs/sqa/requirements_traceability_matrix.md](docs/sqa/requirements_traceability_matrix.md)
 
 - **Milestone 3 reports**: [docs/milestone3/SE423_Milestone3_Report.md](docs/milestone3/SE423_Milestone3_Report.md) and [docs/milestone3/SE431_Milestone3_Report.md](docs/milestone3/SE431_Milestone3_Report.md) (PDF copies alongside)

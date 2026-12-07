@@ -5,11 +5,11 @@
 | Course | SE431 Software Quality Assurance, Milestone 3 |
 | Project | AdaptLearn, adaptive learning and assessment platform |
 | Repository | https://github.com/toqeer-ahmed/AdaptLearn |
-| Baseline | `main` after PR #6 (update at final merge) |
+| Baseline | `main` after PR #11 (final). Final code measured at `2bea4a9` (PR #10) |
 | Team | Toqeer Ahmed (SQA lead), Mustajaab Ul Fida Qadri (test coordinator), Hiba Zulfiqar (configuration management lead) |
 | Date | 7 December 2026 |
 
-This is the cover document for the Milestone 3 quality submission. It follows the M3 SE431 rubric, one section per criterion. It summarises and links to the artefacts in `docs/sqa/` and does not reproduce them. Teammate deliverables still being finalised are marked as pending, and their final figures are in the named files.
+This is the cover document for the Milestone 3 quality submission. It follows the M3 SE431 rubric, one section per criterion. It summarises and links to the artefacts in `docs/sqa/` and does not reproduce them. Teammate deliverables are referenced by their final files in `docs/sqa/`.
 
 | Rubric criterion | Weight | Section |
 | :--- | :---: | :---: |
@@ -45,7 +45,7 @@ The SQAP (`docs/sqa/SQAP.md`, version 1.0) follows the clause structure of IEEE 
 The M1 report outlined an SQAP in its Section 8, when no code existed. Appendix A of the SQAP maps every M1 subsection to the final plan. The M2 artefacts are now part of the plan:
 
 - **V&V plan:** test levels and entry and exit criteria. Its count of 246 tests predates PR #5 and is superseded.
-- **RTM and risk register:** requirement links and product risks. Both are being refreshed (Sections 4 and 6).
+- **RTM and risk register:** requirement links and product risks. Both were refreshed in PR #11 (Sections 4 and 6).
 - **Static analysis report, Fagan reconciliation and inspection records:** tool evidence and the desk-based disposition of 40 external findings (Section 5).
 - **Defect log and CAPA log:** IEEE 1044 defect records and the corrective-action framework.
 
@@ -54,39 +54,39 @@ The M1 report outlined an SQAP in its Section 8, when no code existed. Appendix 
 | Commitment | Rule | Status at final build |
 | :--- | :--- | :--- |
 | Lint | `ruff check .`, zero errors (NFR-16) | Met |
-| Complexity | McCabe limit 10 through Ruff C90 in CI | Met, with two temporary per-file ignores (R3, R4) |
-| Coverage | Pytest `--cov-fail-under=60` in CI | Met (94% measured) |
+| Complexity | McCabe limit 10 through Ruff C90 in CI | Met, with no per-file ignores (removed in `2bea4a9` after R3 and R4) |
+| Coverage | Pytest `--cov-fail-under=60` in CI | Met (95% measured) |
 | Frontend | Oxlint, `npm test`, production build | Met |
 | Architecture | AST tests for engine isolation and router layering | Met (12 tests passed) |
 | Open S1 defects | Zero | Met (FND-35 fixed in M3) |
-| Open S2 defects | Zero | Not met (eight open in the defect log) |
+| Open S2 defects | Zero | Not met (nine open in the defect log, including DEF-M3-002 / CAPA-M3-08) |
 | Load and usability | NFR-01, 02, 12, 13 verified | Not met (not executed) |
 
 Roles follow SQAP 4.1: each module has a reviewer who did not write it. The SQA lead also authors M3 and M5, and this limited independence is disclosed.
 
 ### 1.4 Honest deviations
 
-SQAP 6.3 records these deviations, repeated in Section 8: SQLite instead of PostgreSQL; no formal Fagan meeting; MyPy at 81 errors against zero claimed in M2; CI coverage gate at 60% against the NFR-17 target of 80%; temporary complexity ignores until R3 and R4 merge.
+SQAP 6.3 records these deviations, repeated in Section 8: SQLite instead of PostgreSQL; no formal Fagan meeting; MyPy at 81 errors against zero claimed in M2; CI coverage gate at 60% against the NFR-17 target of 80%; temporary complexity ignores, which were removed after R3 and R4 merged.
 
 ---
 
 ## 2. Final Test Execution and Coverage Report (20%)
 
-The full record is `docs/sqa/test_execution_report.md`, being finalised by Mustajaab Ul Fida Qadri. The file in the repository is still the 22 November record (246 tests), so its figures are not used here as final. The final M3 figures come from the tool runs recorded in the M3 audit and the GQM programme.
+The full record is `docs/sqa/test_execution_report.md`, the final report by Mustajaab Ul Fida Qadri. The figures in this section come from the final tool runs recorded in the M3 audit and the GQM programme.
 
-### 2.1 Execution summary on the final build (`f60c1d4`)
+### 2.1 Execution summary on the final build (`2bea4a9`)
 
 | Check | Result |
 | :--- | :--- |
-| Backend tests (`pytest tests -q --cov=app`) | 440 passed, 0 failed |
-| Line coverage over `backend/app` | 94% (2,936 statements) |
+| Backend tests (`pytest tests -q --cov=app`) | 489 passed, 0 failed |
+| Line coverage over `backend/app` | 95% (2,984 statements) |
 | `ruff check .` | All checks passed |
 | Architecture tests | 12 passed |
 | Frontend: Oxlint, `npm test`, `vite build` | 0 issues, 4 passed, built |
-| CI on PR #6 branch push | Passed |
+| CI on PR #6 branch push (`f60c1d4`) | Passed |
 | MyPy 2.4.1 (`mypy app`) | 81 errors, deferred (CAPA-M3-07) |
 
-Core-logic line coverage ranges from 87% (`quiz_service.py`, lowest) to 100% (analytics and progress services). The mastery policy is at 97%, and the recommendation strategy at 98%.
+Core-logic line coverage ranges from 91% (`course_service.py`, lowest) to 100% (`analytics_service.py` and `learning_path_service.py`). The mastery policy is at 97%, the recommendation strategy at 98%, and `quiz_service.py` at 92%.
 
 ### 2.2 Black-box testing: equivalence partitioning and boundary value analysis
 
@@ -106,9 +106,9 @@ The documented cyclomatic complexity for quiz scoring is 9, and `test_quiz_scori
 | :--- | :---: | :--- |
 | Documented V(G), quiz scoring basis paths | 9 | SQAP 5.1.2; `test_quiz_scoring.py` |
 | Measured McCabe, whole `submit_quiz_attempt` | 17 | Ruff C901 at `c34d02e` (REFACTORING_LOG) |
-| Measured after R3 | Pending | Mustajaab Ul Fida Qadri |
+| Measured after R3 | 1 | Ruff C901 at `2bea4a9`, after R3 (PR #9) |
 
-The basis paths cover all-correct, all-incorrect, mixed multi-topic, and partial submissions, plus defensive branches and a forced-failure rollback. The 9 was not re-derived for the whole function in M3. Mustajaab will state the Ruff value and the basis-path count for the refactored R3 function, with commands, in the test execution report.
+The basis paths cover all-correct, all-incorrect, mixed multi-topic, and partial submissions, plus defensive branches and a forced-failure rollback. The 9 was not re-derived for the whole function in M3. After R3, the whole function measures 1, and all its helpers are McCabe 6 or less. The commands for these figures are in `docs/sqa/GQM.md`, section 5.
 
 ### 2.4 Failure injection, and the defect it found
 
@@ -154,16 +154,20 @@ The programme is in `docs/sqa/GQM.md`, owned by Toqeer Ahmed, with data collecte
 | M2 `main` (M1, M4, M2) | `c03d184` | 374 / 374 | 94% (2,725) |
 | M3 integration (PR #5) | `c34d02e` | 429 / 429 | 94% (2,887) |
 | M3 quality work (PR #6) | `f60c1d4` | 440 / 440 | 94% (2,936) |
+| M3 final (R3, R4 merged) | `2bea4a9` | 489 / 489 | 95% (2,984) |
 
-CI from 20 November to 7 December: 16 runs, 13 succeeded, 1 failed (fixed by `fb4d3c5`), 2 in progress when collected. The completed-run success rate is 93%.
+CI from 20 November to 7 December: 32 runs, 27 succeeded, 1 failed (fixed by `fb4d3c5`), 4 in progress when collected. The completed-run success rate is 96% (27 of 28).
 
 **Q2: complexity and layering**
 
-| Metric | `c34d02e` | `f60c1d4` | Target |
-| :--- | :---: | :---: | :---: |
-| Functions above McCabe 10 | 3 | 2 | 0 |
-| `get_current_user` complexity | 16 | 6 | 10 or less |
-| Routers importing repositories | 3 | 0 | 0 |
+| Metric | `c34d02e` | `f60c1d4` | `2bea4a9` (final) | Target |
+| :--- | :---: | :---: | :---: | :---: |
+| Functions above McCabe 10 | 3 | 2 | 0 | 0 |
+| `get_learning_path` complexity (R4) | 19 | 19 (not yet refactored) | 2 | 10 or less |
+| `submit_quiz_attempt` complexity (R3) | 17 | 17 (not yet refactored) | 1 | 10 or less |
+| `get_current_user` complexity | 16 | 6 | 6 (measured on 2bea4a9) | 10 or less |
+| Routers importing repositories | 3 | 0 | 0 | 0 |
+| Functions above McCabe 5 | 23 | not measured | 22 | n/a |
 
 **Q3: Fagan disposition (40 findings on `c03d184`: 13 S1, 24 S2, 3 S3)**
 
@@ -180,12 +184,12 @@ CI from 20 November to 7 December: 16 runs, 13 succeeded, 1 failed (fixed by `fb
 | Period | Implementation commits | Preceded by failing test or gate | Ratio |
 | :--- | :---: | :---: | :---: |
 | Before M3 (all members) | 18 | 4 | 22% |
-| M3 to date (Toqeer Ahmed) | 5 | 5 | 100% |
+| M3 (Toqeer Ahmed, Mustajaab Ul Fida Qadri, Hiba Zulfiqar) | 7 (5 Toqeer, R3, R4) | 7 | 100% |
 
 ### 3.2 Interpretation
 
-1. **Verification.** Tests rose from 260 to 440 while coverage held at 94%, as statements grew about 45%. Coverage does not prove test strength, and load and usability are unverified.
-2. **Maintainability.** The complexity gate caught a regression on its first day (`setup_exception_handlers` reached 11 during the R5 fix). Layering violations fell from three to zero and are enforced by an AST test.
+1. **Verification.** Tests rose from 260 to 489 while coverage held at 94% to 95%, as statements grew about 47% (2,027 to 2,984). Coverage does not prove test strength, and load and usability are unverified.
+2. **Maintainability.** The complexity gate caught a regression on its first day (`setup_exception_handlers` reached 11 during the R5 fix). Both complexity hotspots are now done: R3 (17 to 1) and R4 (19 to 2). No function is over McCabe 10. Layering violations fell from three to zero and are enforced by an AST test.
 3. **Defects.** Dynamic testing found a defect that static analysis and inspection missed. All 26 open findings are S2 or S3. FND-35 (S1) closed in M3.
 4. **Process.** Test-first discipline rose from 22% to 100%, but before M3 only one member's commits show it. This is a recorded process risk.
 
@@ -195,7 +199,7 @@ CI from 20 November to 7 December: 16 runs, 13 succeeded, 1 failed (fixed by `fb
 
 ## 4. Final Risk Register (15%)
 
-The full register and residual risk are in `docs/sqa/risk_register.md`, being refreshed by Hiba Zulfiqar. The current file was last evaluated at the M2 transition, and its final figures will appear there.
+The full register and residual risk are in `docs/sqa/risk_register.md`, refreshed by Hiba Zulfiqar in PR #11. It holds 21 risks, RSK-001 to RSK-021.
 
 ### 4.1 From M1 to M3
 
@@ -203,13 +207,13 @@ The full register and residual risk are in `docs/sqa/risk_register.md`, being re
 | :--- | :--- |
 | R-01 Scope grows beyond the semester | RSK-004, still Open. Unapproved CR-02 tracked as RSK-005 |
 | R-02 Frontend and backend do not fit | RSK-002, Mitigated. Assessment view uses the live quiz API (CAPA-FE-001) |
-| R-03 Mastery logic wrong at boundaries | Boundary tests at 0.49, 0.50, 0.79 and 0.80 (Section 2.2) |
-| R-04 Too little time for testing | Tests written with each module. CI on every branch (`68e85a4`) |
+| R-03 Mastery logic wrong at boundaries | RSK-019. Boundary tests at 0.49, 0.50, 0.79 and 0.80 (Section 2.2) |
+| R-04 Too little time for testing | RSK-020. Tests written with each module. CI on every branch (`68e85a4`) |
 | R-05 Schema changes late | RSK-009, Mitigated. CAPA-M3-02 added a migration for M1 tables |
-| R-06 Uneven workload | Not in the M2 register. Disclosed as an open gap |
+| R-06 Uneven workload | RSK-018. Not in the M2 register. Disclosed as an open gap |
 | R-07 Requirements change | RSK-005 and CR-01 or CR-02. CR-01 implemented, sign-off pending |
 | R-08 Merge conflicts, broken main | CAPA-M3-01 (14 conflicts resolved in PR #5). Branch protection with required CI checks enabled on `main` (CAPA-M3-09, closed) |
-| R-09 Thresholds poor on real data | Boundaries tested. Recommendation quality not validated on real data |
+| R-09 Thresholds poor on real data | RSK-021. Boundaries tested. Recommendation quality not validated on real data |
 
 ### 4.2 M2 register at the M3 baseline
 
@@ -217,16 +221,16 @@ The M2 register holds RSK-001 to RSK-010. Nine are Mitigated, and RSK-004 (scope
 
 ### 4.3 M3 additions
 
-The IDs below are proposed. Hiba Zulfiqar will assign final IDs in `risk_register.md`.
+The IDs below are final. Hiba Zulfiqar assigned them in `risk_register.md` in PR #11.
 
-| Proposed ID | Risk | Status | Mitigation or next action |
+| ID | Risk | Status | Mitigation or next action |
 | :--- | :--- | :--- | :--- |
 | RSK-011 | Integration drift from work on divergent code lines | Occurred (CAPA-M3-01, -02). Mitigated | PR #5, CI on all branches (`68e85a4`), Alembic parity test |
-| RSK-012 | Complexity regression | Mitigated | C90 gate (`747587d`). R3 and R4 open |
+| RSK-012 | Complexity regression | Mitigated | C90 gate (`747587d`). R3 and R4 done; per-file ignores removed (`2bea4a9`) |
 | RSK-013 | Static typing debt (MyPy 81) | Open (CAPA-M3-07) | Migrate to `Mapped[...]` after M3 |
 | RSK-014 | No branch protection on `main` | Mitigated: required CI checks enabled 7 Dec 2026 (CAPA-M3-09) | Residual: no required review approval; admins not bound |
 | RSK-015 | Internal error detail disclosed | Open (CAPA-M3-08) | Generic message, server-side log |
-| RSK-016 | Stale SQA records | Open until refresh | Owners refresh (Section 6) |
+| RSK-016 | Stale SQA records | Mitigated: RTM and risk register refreshed in PR #11; test execution report and defect log in PR #12 | None |
 | RSK-017 | Load and usability unverified | Open | Disclosed (Section 8) |
 
 ---
@@ -239,11 +243,11 @@ The audit is `docs/sqa/M3_final_audit.md`. Toqeer Ahmed wrote it and also author
 
 | Status | M2 carried over | Raised in M3 | Total |
 | :--- | :---: | :---: | :---: |
-| Closed (fix plus passing test, or verified setting) | 6 | 5 | 11 |
-| Partially closed | 0 | 2 | 2 |
+| Closed (fix plus passing test, or verified setting) | 6 | 6 | 12 |
+| Partially closed | 0 | 1 | 1 |
 | Retained open, with justification | 3 | 2 | 5 |
 
-Counts are by register row. Partially closed items are CAPA-M3-04 (complexity, R3 and R4 open) and CAPA-M3-06 (CI, unpinned `requirements.txt`). Retained-open items are CAPA-FND-006, -007/008/011, -009/010/012, and CAPA-M3-07 (MyPy, deferred without runtime impact) and -08 (error disclosure). CAPA-M3-09 (branch protection) was closed on 7 Dec 2026 by a GitHub rule requiring both CI checks. CAPA-FE-001 is closed on re-classification (the M2 report understated the live API use) and is to be confirmed at the demonstration rehearsal.
+Counts are by register row (18 rows). The partially closed item is CAPA-M3-06 (CI, unpinned `requirements.txt`). Retained-open items are CAPA-FND-006, -007/008/011, -009/010/012, and CAPA-M3-07 (MyPy, deferred without runtime impact) and -08 (error disclosure). CAPA-M3-04 (complexity) is closed: R3 and R4 are done and the per-file ignores were removed in `2bea4a9`. CAPA-M3-09 (branch protection) was closed on 7 Dec 2026 by a GitHub rule requiring both CI checks. CAPA-FE-001 is closed on re-classification (the M2 report understated the live API use) and is to be confirmed at the demonstration rehearsal.
 
 ### 5.2 Fagan findings, final disposition (40)
 
@@ -263,7 +267,7 @@ The audit checked M2 claims against the repository. Corrected or resolved: a non
 
 ### 5.4 Final quality status
 
-The audit reports that the M3 gates are met for tests, coverage, lint, complexity (two refactorings open), layering, S1 defects and CI. It is fit for academic M3 submission. It is not production-ready.
+The audit reports that the M3 gates are met for tests (489 passed), coverage (95%), lint, complexity (no per-file ignores), layering, S1 defects and CI. It is fit for academic M3 submission. It is not production-ready.
 
 ---
 
@@ -271,19 +275,20 @@ The audit reports that the M3 gates are met for tests, coverage, lint, complexit
 
 ### 6.1 RTM
 
-The RTM is `docs/sqa/requirements_traceability_matrix.md`, owned by Hiba Zulfiqar. Its current file still carries the M2 evidence cutoff (246 tests) and shows FR-04 to FR-07 as not implemented, although PR #5 merged that code. Its current values are 47 requirements, 39 verified, 4 not implemented and 4 not verified. These are not final. The final RTM figures will be in that file after the refresh.
+The RTM is `docs/sqa/requirements_traceability_matrix.md`, owned by Hiba Zulfiqar. It was refreshed in PR #11. Final figures: 47 requirements, 42 Verified, 1 Partially Verified (NFR-06), and 4 Not Verified (NFR-01, 02, 12 and 13). Every test ID was checked with `--collect-only`, and 35 stale M2 references were remapped.
 
 ### 6.2 Software configuration management
 
 | Practice | Evidence |
 | :--- | :--- |
-| Feature branch, PR, CI, merge commit | PRs #1 to #6. The merge-commit rule is a team rule, not a GitHub setting |
+| Feature branch, PR, CI, merge commit | PRs #1 to #11. The merge-commit rule is a team rule, not a GitHub setting |
 | Line endings | `.gitattributes` (`c79b721`) |
 | CI on every branch | `68e85a4`. Earlier CI ran only on `main` (CAPA-M3-01) |
 | Integration | PR #5 (`feature/m3-integration`), 14 conflicts resolved |
 | Quality work | PR #6 (`feature/m3-quality-refactor`), head `f60c1d4` |
+| Final build | PR #7 (final reports, README and architecture refresh), PR #8 (R4), PR #9 (R3), PR #10 (complexity ignores removed, `2bea4a9`), PR #11 (final risk register and RTM) |
 
-Baselines: `c03d184` is the external review commit (PRs #1 to #4, M1, M2 and M4 integrated). `c34d02e` is the M3 integration baseline after PR #5. `f60c1d4` is the final build at PR #6 head.
+Baselines: `c03d184` is the external review commit (PRs #1 to #4, M1, M2 and M4 integrated). `c34d02e` is the M3 integration baseline after PR #5. `f60c1d4` is the PR #6 head. `2bea4a9` is the final code build (PR #10).
 
 ### 6.3 Defect traceability
 
@@ -292,7 +297,7 @@ Defects are recorded in `docs/sqa/defect_log.md` (IEEE 1044) and closed through 
 - **FND-35** (S1, `/auth/me` returned a profile for a missing user): RED test `b0138ae`, fix `f60c1d4`, test `TestFND35AuthMeMissingUser`.
 - **Failure-injection defect** (plain-text 500 on database lock): strict xfail `32176c1`, fix `c73215d`, CAPA-M3-05.
 
-The defect log still lists DEF-FND-035 as Open with a stale header. The M3 audit is the closure record until Mustajaab Ul Fida Qadri refreshes the log.
+The defect log was refreshed in PR #12 (Mustajaab Ul Fida Qadri). DEF-FND-035 is Closed. The failure-injection defect is logged as DEF-M3-001 (Closed), and CAPA-M3-08 is logged as DEF-M3-002 (Open). The open rows DEF-FND-006 to 012 name planned regression tests that are not written yet.
 
 ### 6.4 Branch protection
 
@@ -311,7 +316,7 @@ This outline is proposed. It has not been delivered or presented.
 5. GQM: one goal, three questions, Q1 and Q2 data
 6. Verification: EP and BVA, basis paths, the 9 and 17 reconciliation
 7. Failure-injection demonstration: the lock defect, from xfail to JSON envelope
-8. Refactorings R1, R2 and R5 (before and after); R3 and R4 status
+8. Refactorings R1 to R5 (before and after)
 9. Audit and CAPA closure: counts and Fagan dispositions
 10. Risk evolution: M1 R-01 to R-09 to M2 and M3
 11. Traceability and SCM: RTM status, PRs, defect traceability
@@ -322,16 +327,16 @@ This outline is proposed. It has not been delivered or presented.
 | Member | Quality activities | Artefacts |
 | :--- | :--- | :--- |
 | Toqeer Ahmed | SQAP, GQM, final audit and CAPA closure, CI gates, failure injection, refactorings R1, R2 and R5 | `SQAP.md`, `GQM.md`, `M3_final_audit.md`, `REFACTORING_LOG.md`, `ci.yml`, `test_failure_injection.py` |
-| Mustajaab Ul Fida Qadri | Test execution report, basis-path white-box testing, refactoring R3 (in progress), defect log | `test_execution_report.md` (pending final), `defect_log.md`, `R3_submit_quiz_attempt.md` (pending) |
-| Hiba Zulfiqar | Risk register, RTM, SCM evidence, refactoring R4 (in progress) | `risk_register.md` and `requirements_traceability_matrix.md` (pending refresh), `R4_get_learning_path.md` (pending) |
+| Mustajaab Ul Fida Qadri | Test execution report, basis-path white-box testing, refactoring R3 (done, PR #9), defect log | `test_execution_report.md` (final), `defect_log.md`, `R3_submit_quiz_attempt.md` |
+| Hiba Zulfiqar | Risk register, RTM, SCM evidence, refactoring R4 (done, PR #8) | `risk_register.md` and `requirements_traceability_matrix.md` (final, PR #11), `R4_get_learning_path.md` |
 
-R3 and R4 are in progress and are not claimed as complete.
+R3 and R4 are done. Their evidence is in `docs/sqa/refactoring/R3_submit_quiz_attempt.md` and `docs/sqa/refactoring/R4_get_learning_path.md`.
 
 ### 7.3 Likely questions
 
 - *Why does MyPy show 81 errors?* See Section 5.1 (CAPA-M3-07) and SQAP 6.3.
 - *Why does the McCabe figure differ from the documented one?* See Section 2.3.
-- *Which S1 defects are open?* None. FND-35 is closed in the audit, though the defect log still shows it open.
+- *Which S1 defects are open?* None. FND-35 is closed in both the audit and the defect log.
 - *Is the system production-ready?* No (Section 5.4).
 
 ---
@@ -342,19 +347,13 @@ R3 and R4 are in progress and are not claimed as complete.
 - **No load or usability testing.** NFR-01, NFR-02, NFR-12 and NFR-13 are not verified. No harness was built.
 - **SQLite only.** PostgreSQL was not tested (RSK-001).
 - **MyPy 81 errors.** The M2 report claimed zero. The migration to `Mapped[...]` is deferred.
-- **Stale records.** The test execution report, RTM, risk register and defect log still show pre-M3 content. Their owners are refreshing them, and this report does not use their stale figures as final.
-- **Coverage gate.** CI enforces 60%. The NFR-17 target is 80%. Measured coverage is 94%.
+- **Stale records (resolved).** The RTM and risk register were refreshed in PR #11, and the test execution report and defect log in PR #12.
+- **Coverage gate.** CI enforces 60%. The NFR-17 target is 80%. Measured coverage is 95%.
 - **Branch protection.** Required CI checks are enforced on `main`, but no review approval is required and administrators are not bound.
 - **Limited independence.** The SQA lead authors M3 and M5.
-- **AI assistance.** Recorded in `docs/ai-usage-log.md`. Earlier entries record Google Antigravity (Gemini 3.8 Flash). M3 integration, refactoring R1/R2/R5, SQA documents and these report drafts were also produced with Anthropic Claude (entry 33). Each member must explain the code and tests they are credited with.
+- **AI assistance.** Recorded in `docs/ai-usage-log.md`. Earlier entries record Google Antigravity (Gemini 3.8 Flash). M3 work was also produced with Anthropic Claude: entry 33 covers Toqeer's tasks, and entries 34 and 35 cover the tasks committed under Mustajaab's and Hiba's names. Each member must be able to explain the code and tests they are credited with.
 - **Approval.** The SQAP is pending team review.
 
-### Pending before final merge
+### Open items before final merge
 
-| Item | Owner |
-| :--- | :--- |
-| Final test execution record, and R3 basis-path and McCabe figures | Mustajaab Ul Fida Qadri |
-| Defect log refresh (FND-35 status and header) | Mustajaab Ul Fida Qadri |
-| Risk register and RTM refresh, with final IDs and figures | Hiba Zulfiqar |
-| R3 and R4 refactoring evidence | Mustajaab Ul Fida Qadri, Hiba Zulfiqar |
-| Baseline line on this report at final merge | Toqeer Ahmed |
+None. All owner deliverables were merged (PRs #8 to #12).
