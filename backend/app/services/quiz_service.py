@@ -22,6 +22,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from fastapi import HTTPException, status
+from sqlalchemy.orm import Session
 
 from app.db.session import SessionLocal
 from app.models.adaptive import StudentTopicResponseModel
@@ -392,6 +393,40 @@ class QuizService:
         payload: QuizAttemptSubmitRequest,
     ) -> AttemptResultResponse:
         """Evaluate answers, calculate scores, and persist all records atomically (FR-13, NFR-08)."""
+        quiz = self._load_gradable_quiz(quiz_id, student_id)
+
+        topic_stats = self._init_topic_stats(quiz)
+        graded_answers, earned_points = self._grade_answers(quiz, quiz_id, payload, topic_stats)
+
+        total_questions = len(quiz.questions)
+        overall_score = round(earned_points / total_questions, 4) if total_questions > 0 else 0.0
+        submitted_at_str = datetime.now(timezone.utc).isoformat()
+        topic_scores = self._build_topic_scores(topic_stats)
+
+        assigned_attempt_id = self._persist_attempt(
+            quiz=quiz,
+            quiz_id=quiz_id,
+            student_id=student_id,
+            overall_score=overall_score,
+            total_questions=total_questions,
+            submitted_at_str=submitted_at_str,
+            graded_answers=graded_answers,
+        )
+
+        return AttemptResultResponse(
+            attempt_id=assigned_attempt_id,
+            quiz_id=quiz.id,
+            quiz_title=quiz.title,
+            score=overall_score,
+            total_questions=total_questions,
+            correct_answers=int(earned_points),
+            submitted_at=submitted_at_str,
+            topic_scores=topic_scores,
+            answers=graded_answers,
+        )
+
+    def _load_gradable_quiz(self, quiz_id: int, student_id: int) -> QuizRecord:
+        """Return the quiz if the student may attempt it (404, 400 or 403 otherwise)."""
         quiz = self.quiz_repo.get_quiz_by_id(quiz_id)
         if quiz is None:
             raise HTTPException(
@@ -404,24 +439,34 @@ class QuizService:
                 detail="Cannot submit attempt for an unpublished quiz.",
             )
         self._require_student_enrollment(quiz.course_id, student_id)
-
-        # Build lookup table of valid quiz questions
-        quiz_question_map = {q.id: q for q in quiz.questions}
-        if not quiz_question_map:
+        if not quiz.questions:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Quiz contains zero questions.",
             )
+        return quiz
 
-        graded_answers: list[GradedAnswerResponse] = []
-        earned_points: float = 0.0
-
-        # Initialize topic stats for all topics present on the quiz
+    @staticmethod
+    def _init_topic_stats(quiz: QuizRecord) -> dict[int, dict[str, int]]:
+        """Count total questions per topic so every topic on the quiz gets a breakdown row."""
         topic_stats: dict[int, dict[str, int]] = {}
         for q in quiz.questions:
             if q.topic_id not in topic_stats:
                 topic_stats[q.topic_id] = {"correct": 0, "total": 0}
             topic_stats[q.topic_id]["total"] += 1
+        return topic_stats
+
+    @staticmethod
+    def _grade_answers(
+        quiz: QuizRecord,
+        quiz_id: int,
+        payload: QuizAttemptSubmitRequest,
+        topic_stats: dict[int, dict[str, int]],
+    ) -> tuple[list[GradedAnswerResponse], float]:
+        """Validate and mark each submitted answer. Adds to topic_stats["correct"] in place."""
+        quiz_question_map = {q.id: q for q in quiz.questions}
+        graded_answers: list[GradedAnswerResponse] = []
+        earned_points: float = 0.0
 
         seen_question_ids: set[int] = set()
         for item in payload.answers:
@@ -464,12 +509,14 @@ class QuizService:
                 )
             )
 
-        total_questions = len(quiz.questions)
-        overall_score = round(earned_points / total_questions, 4) if total_questions > 0 else 0.0
-        submitted_at_str = datetime.now(timezone.utc).isoformat()
+        return graded_answers, earned_points
 
-        # Build topic breakdown
-        topic_scores = [
+    @staticmethod
+    def _build_topic_scores(
+        topic_stats: dict[int, dict[str, int]],
+    ) -> list[TopicScoreBreakdown]:
+        """Turn per-topic counts into score rows, sorted by topic ID."""
+        return [
             TopicScoreBreakdown(
                 topic_id=tid,
                 topic_score=round(counts["correct"] / counts["total"], 4)
@@ -481,75 +528,28 @@ class QuizService:
             for tid, counts in sorted(topic_stats.items())
         ]
 
+    def _persist_attempt(
+        self,
+        quiz: QuizRecord,
+        quiz_id: int,
+        student_id: int,
+        overall_score: float,
+        total_questions: int,
+        submitted_at_str: str,
+        graded_answers: list[GradedAnswerResponse],
+    ) -> int:
+        """Write all attempt records in one transaction and return the new attempt ID."""
         # ---------------------------------------------------------------------
         # EXECUTE SINGLE ATOMIC TRANSACTION (NFR-08)
         # ---------------------------------------------------------------------
         with self.session_factory() as session:
             try:
-                # 1. Persist Attempt summary
-                attempt_row = AttemptModel(
-                    student_id=student_id,
-                    course_id=quiz.course_id,
-                    quiz_id=quiz.id,
-                    quiz_title=quiz.title,
-                    score=overall_score,
-                    total_questions=total_questions,
-                    submitted_at=submitted_at_str,
+                assigned_attempt_id = self._add_attempt_summary(
+                    session, quiz, student_id, overall_score, total_questions, submitted_at_str
                 )
-                session.add(attempt_row)
-                session.flush()
-                assigned_attempt_id = attempt_row.attempt_id
-
-                # 2. Persist Attempt Answers
-                for ans in graded_answers:
-                    ans_row = AttemptAnswerModel(
-                        attempt_id=assigned_attempt_id,
-                        question_id=ans.question_id,
-                        selected_option_index=ans.selected_option_index,
-                        is_correct=ans.is_correct,
-                        topic_id=ans.topic_id,
-                        difficulty_at_attempt=ans.difficulty,
-                    )
-                    session.add(ans_row)
-
-                # 3. Update Course Question Stats (FR-24)
-                for ans in graded_answers:
-                    stat_row = (
-                        session.query(QuestionStatsModel)
-                        .filter_by(course_id=quiz.course_id, question_id=ans.question_id)
-                        .first()
-                    )
-                    normalized_diff = ans.difficulty.strip().capitalize()
-                    if not stat_row:
-                        topic_row = session.query(TopicModel).filter_by(id=ans.topic_id).first()
-                        topic_display_name = (
-                            topic_row.title if topic_row else f"Topic {ans.topic_id}"
-                        )
-                        stat_row = QuestionStatsModel(
-                            course_id=quiz.course_id,
-                            question_id=ans.question_id,
-                            question_text=ans.statement,
-                            topic_id=ans.topic_id,
-                            topic_name=topic_display_name,
-                            difficulty=normalized_diff,
-                            times_answered=1,
-                            correct_count=1 if ans.is_correct else 0,
-                        )
-                        session.add(stat_row)
-                    else:
-                        stat_row.times_answered += 1
-                        if ans.is_correct:
-                            stat_row.correct_count += 1
-
-                # 4. Record Adaptive Engine Responses (FR-16)
-                for ans in graded_answers:
-                    resp_row = StudentTopicResponseModel(
-                        student_id=student_id,
-                        topic_id=ans.topic_id,
-                        difficulty=ans.difficulty.strip().capitalize(),
-                        is_correct=ans.is_correct,
-                    )
-                    session.add(resp_row)
+                self._add_attempt_answers(session, assigned_attempt_id, graded_answers)
+                self._update_question_stats(session, quiz.course_id, graded_answers)
+                self._record_adaptive_responses(session, student_id, graded_answers)
 
                 session.commit()
                 logger.info(
@@ -573,17 +573,97 @@ class QuizService:
                     detail=f"Atomic quiz submission transaction failed: {exc!s}",
                 ) from exc
 
-        return AttemptResultResponse(
-            attempt_id=assigned_attempt_id,
+        return assigned_attempt_id
+
+    @staticmethod
+    def _add_attempt_summary(
+        session: Session,
+        quiz: QuizRecord,
+        student_id: int,
+        overall_score: float,
+        total_questions: int,
+        submitted_at_str: str,
+    ) -> int:
+        """Step 1: persist the attempt summary and return its generated ID."""
+        attempt_row = AttemptModel(
+            student_id=student_id,
+            course_id=quiz.course_id,
             quiz_id=quiz.id,
             quiz_title=quiz.title,
             score=overall_score,
             total_questions=total_questions,
-            correct_answers=int(earned_points),
             submitted_at=submitted_at_str,
-            topic_scores=topic_scores,
-            answers=graded_answers,
         )
+        session.add(attempt_row)
+        session.flush()
+        return attempt_row.attempt_id
+
+    @staticmethod
+    def _add_attempt_answers(
+        session: Session,
+        attempt_id: int,
+        graded_answers: list[GradedAnswerResponse],
+    ) -> None:
+        """Step 2: persist one attempt-answer row per graded answer."""
+        for ans in graded_answers:
+            ans_row = AttemptAnswerModel(
+                attempt_id=attempt_id,
+                question_id=ans.question_id,
+                selected_option_index=ans.selected_option_index,
+                is_correct=ans.is_correct,
+                topic_id=ans.topic_id,
+                difficulty_at_attempt=ans.difficulty,
+            )
+            session.add(ans_row)
+
+    @staticmethod
+    def _update_question_stats(
+        session: Session,
+        course_id: int,
+        graded_answers: list[GradedAnswerResponse],
+    ) -> None:
+        """Step 3 (FR-24): bump course question stats, creating the row on first answer."""
+        for ans in graded_answers:
+            stat_row = (
+                session.query(QuestionStatsModel)
+                .filter_by(course_id=course_id, question_id=ans.question_id)
+                .first()
+            )
+            normalized_diff = ans.difficulty.strip().capitalize()
+            if not stat_row:
+                topic_row = session.query(TopicModel).filter_by(id=ans.topic_id).first()
+                topic_display_name = topic_row.title if topic_row else f"Topic {ans.topic_id}"
+                stat_row = QuestionStatsModel(
+                    course_id=course_id,
+                    question_id=ans.question_id,
+                    question_text=ans.statement,
+                    topic_id=ans.topic_id,
+                    topic_name=topic_display_name,
+                    difficulty=normalized_diff,
+                    times_answered=1,
+                    correct_count=1 if ans.is_correct else 0,
+                )
+                session.add(stat_row)
+            else:
+                stat_row.times_answered += 1
+                if ans.is_correct:
+                    stat_row.correct_count += 1
+
+    @staticmethod
+    def _record_adaptive_responses(
+        session: Session,
+        student_id: int,
+        graded_answers: list[GradedAnswerResponse],
+    ) -> None:
+        """Step 4 (FR-16): record one adaptive engine response per graded answer."""
+        for ans in graded_answers:
+            resp_row = StudentTopicResponseModel(
+                student_id=student_id,
+                topic_id=ans.topic_id,
+                difficulty=ans.difficulty.strip().capitalize(),
+                is_correct=ans.is_correct,
+            )
+            session.add(resp_row)
 
     def get_attempt_result(
         self,
