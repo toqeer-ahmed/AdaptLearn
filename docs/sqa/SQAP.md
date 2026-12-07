@@ -26,7 +26,7 @@ AdaptLearn is an adaptive education platform. The backend is FastAPI 0.162.5 on 
 | M5 | Student progress dashboard, instructor analytics | Toqeer Ahmed |
 
 ### 1.3 In scope
-All five modules, the frontend, the Alembic schema, the automated tests, the CI workflow, and the SQA records in `docs/sqa/`. The integrated baseline is `main` after PR #1 to PR #5. PR #5 integrated the M2 hardening branch with `main` and added the Alembic migration `64efac80ab14`. Verified results after PR #5: 429 tests passed, 94% line coverage over `backend/app`, and both CI jobs passed.
+All five modules, the frontend, the Alembic schema, the automated tests, the CI workflow, and the SQA records in `docs/sqa/`. The integrated baseline is `main` after PR #1 to PR #5. PR #5 integrated the M2 hardening branch with `main` and added the Alembic migration `64efac80ab14`. Verified results after PR #5: 429 tests passed, 94% line coverage over `backend/app`, and both CI jobs passed. Final verified results on `2bea4a9` (after PRs #7 to #10): 489 tests passed, 95% line coverage (2,984 statements). The final baseline is `main` after PRs #1 to #11.
 
 ### 1.4 Out of scope
 Production deployment; PostgreSQL operation (the design allows it, but it is not tested, see 6.3); external AI services (none are used, NFR-11); external identity providers.
@@ -62,7 +62,7 @@ Links are relative to `docs/sqa/`.
 | Decisions (ADR) | [decisions.md](../decisions.md) | Status of D1 to D7, CR-01, CR-02; Proposed items remain open |
 | V&V plan | [verification_validation_plan.md](verification_validation_plan.md) | Test levels, entry and exit criteria. Its test counts (246) predate PR #5 and are superseded here |
 | RTM | [requirements_traceability_matrix.md](requirements_traceability_matrix.md) | Requirement to code to test links. Refreshed for the merged M3 system by Hiba Zulfiqar (owner) |
-| Risk register | [risk_register.md](risk_register.md) | Product and project risks (Section 4.2). Last evaluated at Sprint 2; refresh pending |
+| Risk register | [risk_register.md](risk_register.md) | Product and project risks (Section 4.2). Refreshed in PR #11 (21 risks, RSK-001 to RSK-021) |
 | Defect log | [defect_log.md](defect_log.md) | IEEE 1044 defect records, owners, CAPA references |
 | CAPA log | [capa_log.md](capa_log.md) | Corrective action framework; currently holds no records |
 | Static analysis report | [static_analysis_report.md](static_analysis_report.md) | Ruff, Oxlint and MyPy evidence from the M2 snapshot |
@@ -158,7 +158,7 @@ Person-hours were not recorded and are not estimated here. M3 was submitted on 7
 
 **5.1.2 Product conformance.**
 
-- **Reviews.** Every PR uses the template in `.github/pull_request_template.md`. The reviewer confirms the requirement ID, tests, Ruff status and absence of business logic in routers or repositories (CONTRIBUTING Section 5). The external Fagan report covered commit c03d184 with 40 findings: 34 confirmed, 3 already fixed or partly confirmed on the integration branch (FND-22, FND-32, FND-38), 1 partially confirmed (FND-23), 2 requiring requirement clarification (FND-04, FND-16), and 0 rejected. The reconciliation was desk-based. **No formal inspection meeting was held** (see [inspection/](inspection/)). Remediation runs in four batches. Batch 1 (security) has five of six items resolved; FND-35 is open in the defect log.
+- **Reviews.** Every PR uses the template in `.github/pull_request_template.md`. The reviewer confirms the requirement ID, tests, Ruff status and absence of business logic in routers or repositories (CONTRIBUTING Section 5). The external Fagan report covered commit c03d184 with 40 findings: 34 confirmed, 3 already fixed or partly confirmed on the integration branch (FND-22, FND-32, FND-38), 1 partially confirmed (FND-23), 2 requiring requirement clarification (FND-04, FND-16), and 0 rejected. The reconciliation was desk-based. **No formal inspection meeting was held** (see [inspection/](inspection/)). Remediation runs in four batches. Batch 1 (security) has five of six items resolved; FND-35 was fixed and verified in M3 (`f60c1d4`).
 - **Static analysis.** Ruff and Oxlint reported 0 errors in the M2 report. The M3 MyPy re-run reports 81 errors, which is treated as an open finding (6.3).
 - **Testing levels.** The levels below are described in the V&V plan, which must be read with the test count in this plan.
   - Unit tests in `backend/tests/unit/`. Black-box EP and BVA for mastery thresholds at 0.49, 0.50, 0.79 and 0.80, and the minimum of 3 responses (FR-17). White-box basis path testing of quiz scoring, V(G) = 9 (`test_quiz_scoring.py`).
@@ -167,7 +167,7 @@ Person-hours were not recorded and are not estimated here. M3 was submitted on 7
   - Concurrency tests with a ThreadPoolExecutor (`test_concurrency.py`). Failure injection: a persistence error must roll back the whole attempt (NFR-08).
   - Migration tests (upgrade, downgrade, parity) and logging redaction tests.
   - Frontend unit tests (`npm test`) and production build.
-  - Coverage: 94% line coverage over `backend/app`, measured by pytest-cov after PR #5.
+  - Coverage: 95% line coverage over `backend/app` (2,984 statements) on `2bea4a9`, measured by pytest-cov. It was 94% after PR #5.
 - **Validation.** Peer usability walkthrough (NFR-12) and cross-browser viewport tests (NFR-13) are planned and not yet executed.
 
 **5.1.3 Product acceptability and submission-readiness checklist.**
@@ -175,8 +175,8 @@ Person-hours were not recorded and are not estimated here. M3 was submitted on 7
 | Criterion | Threshold | Current evidence | Status |
 | :--- | :--- | :--- | :--- |
 | Ruff lint | 0 errors (NFR-16) | CI backend job, PR #5 | Met |
-| Test suite | 0 failures | 429 passed (after PR #5) | Met |
-| Line coverage | at least 80% (NFR-17) | 94% | Met |
+| Test suite | 0 failures | 489 passed, 0 failed (`2bea4a9`; 429 after PR #5) | Met |
+| Line coverage | at least 80% (NFR-17) | 95% (2,984 statements, `2bea4a9`) | Met |
 | CI coverage gate | at least 60% | `--cov-fail-under=60` enforced | Met |
 | Open S1 defects | 0 | FND-35 fixed and verified in M3 (`TestFND35AuthMeMissingUser`, commits `b0138ae`→`f60c1d4`). DEF-MOD-001 (M1 merge pending) resolved by PR #5 | Met |
 | Open S2 defects | 0 | 8 open in `defect_log.md` | Not met |
@@ -184,14 +184,14 @@ Person-hours were not recorded and are not estimated here. M3 was submitted on 7
 | External findings | 40 of 40 dispositioned | 40 reconciled (desk-based); batches 2 to 4 not complete | Partly met |
 | Load test | NFR-01, NFR-02 verified | Not executed | **Open**: no load-test harness was built |
 | Usability and viewport | NFR-12, NFR-13 verified | Not executed | **Open**: no formal usability or cross-browser session was run |
-| RTM | Every Must FR and NFR linked to passing test | Refreshed in M3 for FR-04..FR-07 and learning paths | See RTM summary |
+| RTM | Every Must FR and NFR linked to passing test | Refreshed in PR #11 (Hiba Zulfiqar): 47 rows, 42 Verified, 1 Partially Verified (NFR-06), 4 Not Verified (NFR-01, 02, 12, 13); every test ID checked | See RTM summary |
 | CAPA records | One record per S1 and S2 | 0 records, although defect log cites CAPA IDs | Addressed in M3: CAPA records are consolidated in [M3_final_audit.md](M3_final_audit.md) |
 
 **5.1.4 Measurement.** Measurement goals and questions are defined in [GQM.md](GQM.md), which defines one goal, three questions and the metrics collected. Current measures are test count, line coverage, static analysis counts, open defects by severity, CI result per PR, and CAPA count.
 
 ### 5.2 Process assurance
 
-**5.2.1 Life-cycle conformance.** Evidence is the PR history (PRs #1 to #6), CI runs on each PR, and review comments. The baselines are commit c03d184 for the external review and c34d02e for the M3 integration. Since 7 Dec 2026 `main` has a **branch-protection rule** (set through the GitHub API) that requires both CI checks, "Backend Tests (FastAPI & Pytest)" and "Frontend Build (React & Vite)", to pass before a PR can merge. The rule does not require a review approval and is not enforced for administrators, so review remains a team rule (see §6.3).
+**5.2.1 Life-cycle conformance.** Evidence is the PR history (PRs #1 to #11), CI runs on each PR, and review comments. The baselines are commit c03d184 for the external review and c34d02e for the M3 integration. Since 7 Dec 2026 `main` has a **branch-protection rule** (set through the GitHub API) that requires both CI checks, "Backend Tests (FastAPI & Pytest)" and "Frontend Build (React & Vite)", to pass before a PR can merge. The rule does not require a review approval and is not enforced for administrators, so review remains a team rule (see §6.3).
 
 **5.2.2 Environments.**
 - Local development: Windows (PowerShell, `PYTHONPATH=backend` required) and macOS.
@@ -217,9 +217,9 @@ Person-hours were not recorded and are not estimated here. M3 was submitted on 7
 | Database | SQLite used instead of PostgreSQL; NFR-01, NFR-08 and NFR-09 tested on SQLite only | D6: no Docker dependency for markers and team machines | Accepted; no PostgreSQL run was performed (**Open**) |
 | Inspection | No formal Fagan meeting; desk-based disposition and peer reconciliation | Schedule constraints (see inspection record); no attendance, votes or signatures recorded | Disclosed; the 40 findings came from a reviewer outside the team, but no formal meeting took place (**Open**) |
 | Static typing | MyPy 81 errors (M3 re-run) against 0 in the M2 report | Legacy `Column()` declarations typed as `Column[T]` by mypy; the M2 run used different mypy/SQLAlchemy versions | Open; deferred to a post-M3 migration to `Mapped[...]` annotations |
-| Complexity | Temporary C901 per-file ignores for `quiz_service.py` and `learning_path_service.py` | R3 and R4 refactorings by their owners; R2 (`get_current_user` 16 → 6) is done, see `docs/sqa/refactoring/REFACTORING_LOG.md` | Open until R3 and R4 are merged and the ignores are removed |
+| Complexity | Temporary C901 per-file ignores for `quiz_service.py` and `learning_path_service.py` (now removed) | R3 (`submit_quiz_attempt`, 17 → 1, PR #9) and R4 (`get_learning_path`, 19 → 2, PR #8) by their owners; R2 (`get_current_user` 16 → 6) is also done, see `docs/sqa/refactoring/REFACTORING_LOG.md` | **Closed**: ignores removed after R3 and R4 in `2bea4a9`; 0 functions over McCabe 10 |
 | Branch protection | Required CI checks are enforced on `main`, but no review approval is required and administrators are not bound | 3-person team; the lead must be able to merge the M3 integration PRs | Accepted; review is a team rule (PR template) |
-| Coverage | CI gate 60%, below NFR-17 target of 80% | Gate set early in M3 | Target met by measurement (94%) |
+| Coverage | CI gate 60%, below NFR-17 target of 80% | Gate set early in M3 | Target met by measurement (95%) |
 | Registration | Client may choose role (FND-04) | FR-01 baseline; accepted risk SEC-RSK-001 | Accepted |
 | Documentation | Defect log header (2 active defects), V&V plan (246 tests) and RTM status columns predate later work | Stale summaries | Refreshed in M3: test execution report (Mustajaab), RTM and risk register (Hiba) |
 
@@ -232,7 +232,7 @@ Person-hours were not recorded and are not estimated here. M3 was submitted on 7
 **6.7 Process improvement (CAPA loop).** A defect in `defect_log.md` moves to `capa_log.md` for root-cause analysis (5 Whys), containment, corrective and preventive action, and verification. The CAPA log currently has 0 records, but the defect log cites CAPA IDs such as CAPA-FND-001. M3 reconciles them in [M3_final_audit.md](M3_final_audit.md), which lists every CAPA as closed or retained with justification.
 
 **6.8 Software security assurance.**
-- Batch 1 fixes: adaptive endpoints require authentication and course ownership (DEF-FND-001); dev tokens must refer to an existing user (DEF-FND-002); default accounts are seeded only in development (DEF-FND-003); quiz creation rejects foreign questions (DEF-FND-005); instructors cannot inspect enrolments of other courses (DEF-FND-013). FND-35 remains open.
+- Batch 1 fixes: adaptive endpoints require authentication and course ownership (DEF-FND-001); dev tokens must refer to an existing user (DEF-FND-002); default accounts are seeded only in development (DEF-FND-003); quiz creation rejects foreign questions (DEF-FND-005); instructors cannot inspect enrolments of other courses (DEF-FND-013). FND-35 was fixed and verified in M3 (`f60c1d4`).
 - Passwords: salted bcrypt, 8 to 72 characters (D5, NFR-03). Tokens: signed JWT with 60-minute expiry (NFR-04).
 - Secrets: `.env` is excluded by `.gitignore` and settings load through Pydantic `BaseSettings` (NFR-07, NFR-20).
 
@@ -245,7 +245,7 @@ Person-hours were not recorded and are not estimated here. M3 was submitted on 7
 | Test execution report | `docs/sqa/test_execution_report.md` | Mustajaab Ul Fida Qadri | Repository lifetime (versioned in Git) |
 | Coverage report | CI artifact `coverage-report` (`coverage.xml`) | Toqeer Ahmed | GitHub default artifact retention (90 days) |
 | CI run logs | GitHub Actions | Toqeer Ahmed | GitHub default log retention (90 days) |
-| PR history and reviews | GitHub PRs #1 to #6 and later | Author and reviewer | Repository lifetime |
+| PR history and reviews | GitHub PRs #1 to #11 | Author and reviewer | Repository lifetime |
 | Defect log | `docs/sqa/defect_log.md` | Mustajaab Ul Fida Qadri | Repository lifetime |
 | CAPA log | `docs/sqa/capa_log.md` | Toqeer Ahmed | Repository lifetime |
 | Inspection records | `docs/sqa/inspection/` | Toqeer Ahmed (recorder) | Repository lifetime |

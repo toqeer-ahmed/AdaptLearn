@@ -6,7 +6,7 @@
 | Course | Software Construction and Development (SE423) |
 | Project | AdaptLearn: Adaptive Learning and Assessment Platform |
 | Repository | https://github.com/toqeer-ahmed/AdaptLearn |
-| Branch and baseline | `main` after PR #6 (to be updated at final merge). Working branch `feature/m3-quality-refactor`, head `e78b313` at the time of writing. |
+| Branch and baseline | `main` after PR #11 (final). Final code measured at `2bea4a9` (PR #10). |
 | Date | 7 December 2026 |
 
 ### Team
@@ -14,8 +14,8 @@
 | Member | GitHub identity | Role | Primary ownership |
 | :--- | :--- | :--- | :--- |
 | Toqeer Ahmed | `toqeer-ahmed` | Lead Architect and SQA Engineer | Module 3 (Adaptive Engine), Module 5 (Progress and Analytics), persistence, migrations, logging, concurrency, SQA documentation, refactoring R1, R2, R5 |
-| Mustajaab Ul Fida Qadri | `mustajaab1` | Backend Engineer | Module 2 (Quiz and Assessment), question bank, atomic scoring, refactoring R3 (in progress) |
-| Hiba Zulfiqar | `Hiba Zulfiqar` / `hibazulfi` | Full-Stack Engineer | Module 1 (User and Course Management), Module 4 (Learning Paths), refactoring R4 (in progress) |
+| Mustajaab Ul Fida Qadri | `mustajaab1` | Backend Engineer | Module 2 (Quiz and Assessment), question bank, atomic scoring, refactoring R3 (done, PR #9) |
+| Hiba Zulfiqar | `Hiba Zulfiqar` / `hibazulfi` | Full-Stack Engineer | Module 1 (User and Course Management), Module 4 (Learning Paths), refactoring R4 (done, PR #8), final risk register and RTM (PR #11) |
 
 Ownership in this report follows the git author of each commit and the module ownership assigned by the team.
 
@@ -56,7 +56,7 @@ Post-merge integration checks recorded for this milestone are: 429 tests passing
 | Concurrent operation with thread-safety strategy | Request-scoped sessions, idempotent upserts, SQLite timeout, single-transaction submission (section 4) | Met |
 | Defensive programming | Pydantic v2 boundary validation, centralised domain errors, redaction filter, atomic scoring (section 6.4) | Met |
 | Persistent data layer with schema | SQLAlchemy 2.0 ORM, 15 tables, Alembic migrations `7b925b02d747` and `64efac80ab14` | Met |
-| TDD with at least 60% core-logic coverage and red-green history | Overall line coverage 94%; core logic 87% to 100% (section 2); CI gate at 60% | Met |
+| TDD with at least 60% core-logic coverage and red-green history | Overall line coverage 95%; core logic 91% to 100% (section 2); CI gate at 60% | Met |
 | Hosted git with individual history | GitHub repository with per-member commit authors | Met |
 | CI runs on push | `.github/workflows/ci.yml` runs on push to any branch and on pull requests into `main` | Met |
 | Full end-to-end usage of all modules through the UI | The frontend has no course, enrolment, topic or learning-path screens. Those features are API only | Partially met |
@@ -75,23 +75,25 @@ Post-merge integration checks recorded for this milestone are: 429 tests passing
 | `main` after PRs #1 to #4 | `c03d184` | 374 | 94% (2,725 statements) |
 | `main` after PR #5 | `c34d02e` | 429 | 94% (2,887 statements) |
 | After R1, R2, R5 | `c73215d` | 439 | 94% |
-| Current branch head | `f60c1d4` plus M3 documentation | 440 | 94% (2,936 statements) |
+| PR #6 head | `f60c1d4` plus M3 documentation | 440 | 94% (2,936 statements) |
+| Final build (R3 and R4 merged) | `2bea4a9` | 489 | 95% (2,984 statements) |
 
 ### 2.2 Core-logic coverage
 
-| Module or file | Line coverage |
+| Module or file | Line coverage (final, `2bea4a9`) |
 | :--- | :---: |
 | `mastery_policy` (engine) | 97% |
 | `recommendation_strategy` (engine) | 98% |
 | `mastery_calculator` (engine) | 95% |
-| `adaptive_service` | 98% |
+| `adaptive_service` | 94% |
+| `auth_service` | 95% |
 | `analytics_service` | 100% |
-| `progress_service` | 100% |
-| `learning_path_service` | 99% |
+| `progress_service` | 98% |
+| `learning_path_service` | 100% |
 | `course_service` | 91% |
-| `quiz_service` | 87% |
+| `quiz_service` | 92% |
 
-The CI gate requires at least 60% line coverage across `app/`. The measured value is 94%.
+The CI gate requires at least 60% line coverage across `app/`. The measured value is 95% (2,984 statements, 489 tests passing, 0 failed).
 
 ### 2.3 Test categories
 
@@ -118,6 +120,8 @@ Each row lists a RED commit (a failing test) followed by a GREEN commit (the imp
 | Robustness: injected database and token failures | `32176c1` (test, xfail) | `c73215d` (fix, R5) |
 | `/auth/me` must reject a token whose user no longer exists (FND-35) | `b0138ae` (test) | `f60c1d4` (fix) |
 
+R3 (Mustajaab Ul Fida Qadri) and R4 (Hiba Zulfiqar) each start with a characterization-test commit that passed on the original code before the refactoring: `ddb52a5` for R3 and `4dfb561` for R4. The refactoring commits are `4d93a92` (R3) and `725a1a4` (R4).
+
 **Milestone 2 (Mustajaab Ul Fida Qadri)**
 
 | Concern | RED commit | GREEN commit |
@@ -142,14 +146,16 @@ The full before and after record is in `docs/sqa/refactoring/REFACTORING_LOG.md`
 | R1 | Layer violation: routers imported `ProgressRepository` (FND-29) | Toqeer Ahmed | Done (`5cfba2e`, `767c780`) | 3 routers import repositories. `progress.py` 124 lines, `adaptive.py` 145 lines, `analytics.py` 95 lines | 0 routers import repositories. `progress.py` 87 lines, `adaptive.py` 124 lines, `analytics.py` 86 lines. Architecture tests 11 to 12, all passing |
 | R2 | Long method: `get_current_user` | Toqeer Ahmed | Done (`747587d`, `d4e0d0d`) | McCabe 16 | McCabe 6. Helpers `_extract_bearer_token` (4), `_resolve_dev_token_user` (4), `_decode_jwt_user` (2), `_load_active_user` (2), `_ensure_role_matches` (2) |
 | R5 | Missing error boundary for database and unexpected errors | Toqeer Ahmed | Done (`c73215d`) | Database lock during authentication returned `500 text/plain` | JSON error envelope. `setup_exception_handlers` reached McCabe 11 during the change and was reduced to 8 by extracting `_log_http_error` |
-| R3 | Long method: `submit_quiz_attempt`, McCabe 17 | Mustajaab Ul Fida Qadri | In progress. See `docs/sqa/refactoring/R3_submit_quiz_attempt.md` (not yet in the repository) | 17 | Pending |
-| R4 | Long method: `get_learning_path`, McCabe 19 | Hiba Zulfiqar | In progress. See `docs/sqa/refactoring/R4_get_learning_path.md` (not yet in the repository) | 19 | Pending |
+| R3 | Long method: `submit_quiz_attempt`, McCabe 17 | Mustajaab Ul Fida Qadri | Done (PR #9; commits `ddb52a5` test, `4d93a92` refactor, `69590ed` docs). 20 characterization tests in `tests/unit/test_quiz_submit_characterization.py`, passed on the original code. See `docs/sqa/refactoring/R3_submit_quiz_attempt.md` | 17 | 1. All helpers McCabe 6 or less |
+| R4 | Long method: `get_learning_path`, McCabe 19 | Hiba Zulfiqar | Done (PR #8; commits `4dfb561` test, `725a1a4` refactor, `42bdf00` docs). 29 characterization tests in `tests/unit/test_learning_path_characterization.py`, passed on the original code. See `docs/sqa/refactoring/R4_get_learning_path.md` | 19 | 2. All helpers McCabe 6 or less |
 
-R3 and R4 are not complete. Their evidence is not claimed in this report.
+**Note on R4 (pinned quirk).** The R4 characterization tests pin one existing behaviour. If the engine returned a locked topic's ID, that topic would be tagged as recommended. The engine never receives locked topics, so this does not happen today. The refactoring keeps the current behaviour and does not change it.
+
+**Note on CAPA-M3-08.** R3 kept the raw exception text in the quiz error response on purpose, because R3 must not change behaviour. CAPA-M3-08 stays open.
 
 ### 3.2 Complexity gate
 
-Commit `747587d` added a gate. `backend/pyproject.toml` enables ruff rule set `C90` with `max-complexity = 10`. The rule runs in CI through `ruff check .`. Three per-file ignores are temporary and apply only to `quiz_service.py` and `learning_path_service.py`. They are removed when R3 and R4 are merged. Test files are excluded from the gate.
+Commit `747587d` added a gate. `backend/pyproject.toml` enables ruff rule set `C90` with `max-complexity = 10`. The rule runs in CI through `ruff check .`. The temporary per-file ignores for `quiz_service.py` and `learning_path_service.py` were removed in `2bea4a9`, after R3 and R4 merged. The gate now covers all production code. No function is over McCabe 10. Test files are excluded from the gate.
 
 ---
 
@@ -213,10 +219,11 @@ Statistics are for runs from 20 November to 7 December 2026, collected at the ti
 
 | Measure | Value |
 | :--- | :---: |
-| Total runs | 16 |
-| Successful | 13 |
+| Total runs | 32 |
+| Successful | 27 |
 | Failed (fixed) | 1 (21 November, fixed in `fb4d3c5`) |
-| In progress at collection | 2 |
+| In progress at collection | 4 |
+| Success rate of completed runs | 27 of 28 (96%) |
 
 Screenshots of the run history and links to individual runs are to be attached in the appendix.
 
@@ -275,22 +282,22 @@ The rules are as follows. Routers call services only. Services call repositories
 
 ### 7.1 Documents
 
-The documents below exist in the repository. The discrepancies listed in 7.2 have been identified but the documents have not yet been corrected in this milestone. Correction is an open item (section 8.3).
+The documents below exist in the repository. The README and the architecture overview were refreshed in PR #7 and now state the final test count and coverage. The Milestone 2 statements listed in 7.2 are discrepancies in the Milestone 2 documents. Correcting those source documents is an open item (section 8.3).
 
 | Document | Path | M3 status |
 | :--- | :--- | :--- |
-| Project README and setup guide | `README.md` | Test count and other statements outdated (see 7.2) |
+| Project README and setup guide | `README.md` | Refreshed in PR #7. Final figures: 489 tests, 95% coverage |
 | Contribution guide | `CONTRIBUTING.md` | Present |
 | AI rules | `AGENTS.md` | Present |
-| Architecture overview | `docs/architecture_overview.md` | Test count and integration status outdated (see 7.2) |
+| Architecture overview | `docs/architecture_overview.md` | Refreshed in PR #7. R3 and R4 done |
 | API reference | `docs/api.md` | Present |
 | Decisions | `docs/decisions.md` | Present |
 | Requirements | `docs/requirements.md` | Present |
 | AI usage log | `docs/ai-usage-log.md` | Present |
 | SQA plan, GQM, M3 audit | `docs/sqa/SQAP.md`, `docs/sqa/GQM.md`, `docs/sqa/M3_final_audit.md` | Present |
-| Refactoring log | `docs/sqa/refactoring/REFACTORING_LOG.md` | Present. R3 and R4 entries pending |
-| Test execution report | `docs/sqa/test_execution_report.md` | Update pending (Mustajaab Ul Fida Qadri) |
-| Risk register and traceability matrix | `docs/sqa/risk_register.md`, `docs/sqa/requirements_traceability_matrix.md` | Update pending (Hiba Zulfiqar) |
+| Refactoring log | `docs/sqa/refactoring/REFACTORING_LOG.md` | Present. Final table covers R1 to R5 |
+| Test execution report | `docs/sqa/test_execution_report.md` | Final report by Mustajaab Ul Fida Qadri |
+| Risk register and traceability matrix | `docs/sqa/risk_register.md`, `docs/sqa/requirements_traceability_matrix.md` | Final versions from PR #11 (Hiba Zulfiqar): 21 risks, 47 RTM rows |
 
 ### 7.2 Discrepancies in the Milestone 2 documents
 
@@ -304,7 +311,7 @@ The following statements in the Milestone 2 report or in other documents were ch
 | MyPy reports 0 issues | MyPy 2.4.1 reports 81 errors (legacy `Column()` typing). Deferred under CAPA-M3-07 |
 | Three concrete strategies and three creators, plus `RecommendationStrategyFactory` | One concrete strategy and one concrete creator exist. The factory is implemented as functions (`get_strategy_creator`, `get_recommendation_strategy`) |
 | Module 1 endpoints are pending merge to `main` | Merged in PR #1 to PR #5 |
-| `README.md` states 246 tests and `architecture_overview.md` states 87 | Current count is 440 |
+| `README.md` states 246 tests and `architecture_overview.md` states 87 | Current count is 489 (final, `2bea4a9`) |
 
 ---
 
@@ -332,26 +339,24 @@ Each member explains the modules, decisions, tests and refactorings they own. Ow
 | Member | Module and files | Design decisions to defend | Tests to explain | Refactoring to explain |
 | :--- | :--- | :--- | :--- | :--- |
 | Toqeer Ahmed | M3 engine (`app/engine/`), M5 (`progress_service.py`, `analytics_service.py`), shared core (`app/core/`, `app/db/session.py`) | Pure engine (NFR-05), Factory Method and Strategy, request-scoped sessions, idempotent upserts, JSON error envelope | Architecture AST tests, concurrency suite, failure injection, unit tests for mastery and recommendations | R1, R2, R5. CI gate design |
-| Mustajaab Ul Fida Qadri | M2 (`quiz_service.py`, `quiz_repository.py`, `quizzes.py`) | Atomic single-transaction scoring, soft-delete of questions, Pydantic validation of quiz input | Quiz unit and integration tests, basis path scoring tests, quiz persistence tests | R3 (in progress). Explain the status and the plan |
-| Hiba Zulfiqar | M1 (`course_service.py`, `courses.py`), M4 (`learning_path_service.py`, `learning_paths.py`) | Prerequisite graph, course ownership, learning path generation | Course service and schema tests, learning path tests, course API tests | R4 (in progress). Explain the status and the plan |
+| Mustajaab Ul Fida Qadri | M2 (`quiz_service.py`, `quiz_repository.py`, `quizzes.py`) | Atomic single-transaction scoring, soft-delete of questions, Pydantic validation of quiz input | Quiz unit and integration tests, basis path scoring tests, quiz persistence tests | R3 (done, PR #9). Explain the helper split, the 20 characterization tests and the 17 to 1 result |
+| Hiba Zulfiqar | M1 (`course_service.py`, `courses.py`), M4 (`learning_path_service.py`, `learning_paths.py`) | Prerequisite graph, course ownership, learning path generation | Course service and schema tests, learning path tests, course API tests | R4 (done, PR #8). Explain the 29 characterization tests, the 19 to 2 result and the pinned quirk |
 
 The frontend views are authored in commit `7d6a7c4` by `toqeer-ahmed`. Any member asked about the frontend should be able to explain the API client and the views.
 
 ### 8.3 Open items
 
 1. The Strategy and Factory Method patterns have one concrete variant each in code. The variants described in the Milestone 2 documents are not implemented. Either the variants should be added and tested, or the documents should be corrected.
-2. R3 and R4 are in progress. Their refactoring documents are not in the repository.
-3. The frontend has no screens for course, enrolment, topic or learning-path management.
-4. MyPy reports 81 errors (CAPA-M3-07, deferred).
-5. No load or usability tests exist for NFR-01, NFR-02, NFR-12 and NFR-13.
-6. The Fagan inspection recorded 40 findings: 9 fixed, 3 partially fixed, 1 accepted, 1 awaiting clarification and 26 open. None is severity S1. The inspection was desk-based; no formal Fagan meeting was held.
-7. The `README.md` test count (246) and the `docs/architecture_overview.md` test count (87) are outdated. Correct counts are in section 2.1.
+2. The frontend has no screens for course, enrolment, topic or learning-path management.
+3. MyPy reports 81 errors (CAPA-M3-07, deferred).
+4. No load or usability tests exist for NFR-01, NFR-02, NFR-12 and NFR-13.
+5. The Fagan inspection recorded 40 findings: 9 fixed, 3 partially fixed, 1 accepted, 1 awaiting clarification and 26 open. None is severity S1. The inspection was desk-based; no formal Fagan meeting was held.
 
 ---
 
 ## Appendix A — CI run evidence (screenshots attached in PDF)
 
-[Placeholder. Screenshots of the 16 CI runs and links to the individual runs are to be attached in the PDF version of this report.]
+[Placeholder. Screenshots of the 32 CI runs and links to the individual runs are to be attached in the PDF version of this report.]
 
 ---
 

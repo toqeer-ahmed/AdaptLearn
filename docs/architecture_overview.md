@@ -2,7 +2,7 @@
 
 > **Status**: Milestone 3 final build<br>
 > **Last Updated**: 7 December 2026<br>
-> **Baseline**: `main` at `c34d02e` (PR #5, M1 + M2 + M4 + M3/M5 integration) plus PR #6 `feature/m3-quality-refactor` (head `f60c1d4`)
+> **Baseline**: `main` after PRs #5 to #11 (final build; code measured at `2bea4a9`)
 
 ---
 
@@ -150,8 +150,8 @@ The architecture rules are AGENTS.md Rule 2. They are enforced by `backend/tests
 - **R1, layer violation (FND-29).** `progress.py`, `adaptive.py` and `analytics.py` no longer import repositories. Course access checks moved into services (`767c780`). Router imports of repositories went from 3 to 0.
 - **R2, long method.** `get_current_user` in `app/core/auth.py` was split into token parsing and user resolution (`d4e0d0d`). Its McCabe complexity went from 16 to 6.
 - **R5, missing error boundary.** `app/core/errors.py` gained the `SQLAlchemyError` and catch-all handlers that return the JSON envelope (`c73215d`). The defect was found by failure-injection testing.
-- **Complexity gate.** `backend/pyproject.toml` sets Ruff `C90` with `max-complexity = 10` (`747587d`). `quiz_service.py` and `learning_path_service.py` have temporary per-file ignores until R3 (`submit_quiz_attempt`, 17) and R4 (`get_learning_path`, 19) are merged. Both are in progress.
+- **Complexity gate.** `backend/pyproject.toml` sets Ruff `C90` with `max-complexity = 10` (`747587d`). The temporary per-file ignores for `quiz_service.py` and `learning_path_service.py` were removed in `2bea4a9`, after R3 (`submit_quiz_attempt`, 17 to 1) and R4 (`get_learning_path`, 19 to 2) were merged. No function is over McCabe 10.
 - **CI.** `.github/workflows/ci.yml` runs on all branches and on pull requests into `main`. It runs `ruff check .`, `pytest` with a 60% coverage gate, and the frontend `oxlint`, `npm test` and `npm run build` steps (`68e85a4`).
 - **Authentication fix.** `/auth/me` rejects a token whose user no longer exists instead of synthesising a profile (FND-35, `f60c1d4`).
-- **Measured result.** 440 tests passing and 94% line coverage on the M3 final build (7 December 2026).
-- **Open items.** R3 and R4 are in progress. MyPy reports 81 deferred errors (CAPA-M3-07). Services that raise `HTTPException` or import ORM models (section 3 and section 6) remain.
+- **Measured result.** 489 tests passing and 95% line coverage (2,984 statements) on the M3 final build (`2bea4a9`, 7 December 2026).
+- **Open items.** MyPy reports 81 deferred errors (CAPA-M3-07). Services that raise `HTTPException` or import ORM models (section 3 and section 6) remain.
