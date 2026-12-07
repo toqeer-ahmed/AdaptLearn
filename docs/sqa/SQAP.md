@@ -191,7 +191,7 @@ Person-hours were not recorded and are not estimated here. M3 was submitted on 7
 
 ### 5.2 Process assurance
 
-**5.2.1 Life-cycle conformance.** Evidence is the PR history (PRs #1 to #6), CI runs on each PR, and review comments. The baselines are commit c03d184 for the external review and c34d02e for the M3 integration. `main` has **no branch-protection rule** (GitHub API, 7 Dec 2026), so the CI gate is enforced by team practice rather than technically. This is recorded as a deviation in §6.3.
+**5.2.1 Life-cycle conformance.** Evidence is the PR history (PRs #1 to #6), CI runs on each PR, and review comments. The baselines are commit c03d184 for the external review and c34d02e for the M3 integration. Since 7 Dec 2026 `main` has a **branch-protection rule** (set through the GitHub API) that requires both CI checks, "Backend Tests (FastAPI & Pytest)" and "Frontend Build (React & Vite)", to pass before a PR can merge. The rule does not require a review approval and is not enforced for administrators, so review remains a team rule (see §6.3).
 
 **5.2.2 Environments.**
 - Local development: Windows (PowerShell, `PYTHONPATH=backend` required) and macOS.
@@ -217,7 +217,8 @@ Person-hours were not recorded and are not estimated here. M3 was submitted on 7
 | Database | SQLite used instead of PostgreSQL; NFR-01, NFR-08 and NFR-09 tested on SQLite only | D6: no Docker dependency for markers and team machines | Accepted; no PostgreSQL run was performed (**Open**) |
 | Inspection | No formal Fagan meeting; desk-based disposition and peer reconciliation | Schedule constraints (see inspection record); no attendance, votes or signatures recorded | Disclosed; the 40 findings came from a reviewer outside the team, but no formal meeting took place (**Open**) |
 | Static typing | MyPy 81 errors (M3 re-run) against 0 in the M2 report | Legacy `Column()` declarations typed as `Column[T]` by mypy; the M2 run used different mypy/SQLAlchemy versions | Open; deferred to a post-M3 migration to `Mapped[...]` annotations |
-| Complexity | Temporary C901 per-file ignores for `quiz_service.py` and `learning_path_service.py`; `get_current_user` (complexity 16) under reduction (R2) | Owner refactoring in M3 | Open until refactoring evidence is in `docs/sqa/refactoring/` (not yet created) |
+| Complexity | Temporary C901 per-file ignores for `quiz_service.py` and `learning_path_service.py` | R3 and R4 refactorings by their owners; R2 (`get_current_user` 16 → 6) is done, see `docs/sqa/refactoring/REFACTORING_LOG.md` | Open until R3 and R4 are merged and the ignores are removed |
+| Branch protection | Required CI checks are enforced on `main`, but no review approval is required and administrators are not bound | 3-person team; the lead must be able to merge the M3 integration PRs | Accepted; review is a team rule (PR template) |
 | Coverage | CI gate 60%, below NFR-17 target of 80% | Gate set early in M3 | Target met by measurement (94%) |
 | Registration | Client may choose role (FND-04) | FR-01 baseline; accepted risk SEC-RSK-001 | Accepted |
 | Documentation | Defect log header (2 active defects), V&V plan (246 tests) and RTM status columns predate later work | Stale summaries | Refreshed in M3: test execution report (Mustajaab), RTM and risk register (Hiba) |

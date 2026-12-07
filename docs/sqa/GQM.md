@@ -96,7 +96,7 @@ M1.4 CI: GitHub Actions recorded 16 runs from 20 Nov to 7 Dec 2026. 13 succeeded
 3. **Q3, defects.** Dynamic failure injection found a defect that the static analysis and the 40-finding inspection had both missed. That makes it a useful complementary technique. Of the 40 inspection findings, 26 are still open and 3 are partially fixed. Most are S2 issues that are retained with justification in the CAPA review. The open S1 finding FND-35 was closed in M3.
 4. **Process.** Test-first discipline improved sharply in M3 (22% → 100% for M3 commits). Before M3, test-first evidence came from only one member. Repository history therefore shows TDD unevenly across the team. This is recorded as a process risk.
 
-**Actions:** finish R3 and R4 and remove their temporary C901 ignores. Re-measure Q2 at the final merge. Keep the complexity and coverage gates in CI. Triage the 28 open Fagan findings in the final CAPA review.
+**Actions:** finish R3 and R4 and remove their temporary C901 ignores. Re-measure Q2 at the final merge. Keep the complexity and coverage gates in CI. Triage the 26 open Fagan findings in the final CAPA review.
 
 ## 5. Reproduction commands
 
