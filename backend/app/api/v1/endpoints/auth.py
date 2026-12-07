@@ -9,7 +9,7 @@ Requirements Traceability:
 """
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, HTTPException, status
 
 from app.core.auth import CurrentUser, get_current_user
 from app.schemas.auth import (
@@ -62,11 +62,11 @@ def get_current_user_profile(
     """Return identity and role of the currently authenticated principal."""
     user = service.get_user_by_id(current_user.user_id)
     if not user:
-        return UserResponse(
-            id=current_user.user_id,
-            name=f"User {current_user.user_id}",
-            email=f"user{current_user.user_id}@adaptlearn.edu",
-            role=current_user.role,
+        # FND-35: never fabricate a profile; the account no longer exists.
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authenticated user account no longer exists",
+            headers={"WWW-Authenticate": "Bearer"},
         )
     return UserResponse(
         id=user.id,
