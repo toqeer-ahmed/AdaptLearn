@@ -151,6 +151,56 @@ class ProgressService:
             recent_attempts=recent_attempts,
         )
 
+    def authorize_progress_view(
+        self, viewer_id: int, viewer_role: str, student_id: int, course_id: int
+    ) -> None:
+        """Enforce who may read a student's course progress dashboard (FR-21, NFR-05, NFR-06).
+
+        Raises PermissionError carrying the client-facing message when access is denied.
+        """
+        self._authorize_course_read(
+            viewer_id=viewer_id,
+            viewer_role=viewer_role,
+            student_id=student_id,
+            course_id=course_id,
+            privacy_message="Forbidden: Student cannot access another student's progress data",
+        )
+
+    def authorize_attempt_history_view(
+        self, viewer_id: int, viewer_role: str, student_id: int, course_id: int
+    ) -> None:
+        """Enforce who may read a student's attempt history (FR-15, NFR-05, NFR-06).
+
+        Raises PermissionError carrying the client-facing message when access is denied.
+        """
+        self._authorize_course_read(
+            viewer_id=viewer_id,
+            viewer_role=viewer_role,
+            student_id=student_id,
+            course_id=course_id,
+            privacy_message="Forbidden: Student cannot access another student's attempt history",
+        )
+
+    def _authorize_course_read(
+        self,
+        viewer_id: int,
+        viewer_role: str,
+        student_id: int,
+        course_id: int,
+        privacy_message: str,
+    ) -> None:
+        """Shared student/instructor read rules for a course's student-level data."""
+        if viewer_role == "student":
+            if student_id != viewer_id:
+                raise PermissionError(privacy_message)
+            if not self.progress_repo.is_student_enrolled(student_id=student_id, course_id=course_id):
+                raise PermissionError("Forbidden: Student is not enrolled in this course")
+        elif viewer_role == "instructor":
+            if not self.progress_repo.is_course_owner(course_id=course_id, instructor_id=viewer_id):
+                raise PermissionError("Forbidden: Instructor does not own this course")
+        else:
+            raise PermissionError("Forbidden: Unauthorized role")
+
     def get_attempt_history(
         self, student_id: int, course_id: int, page: int = 1, page_size: int = 10
     ) -> AttemptHistoryResponse:

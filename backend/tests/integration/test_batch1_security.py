@@ -317,3 +317,24 @@ class TestFND13InstructorCourseOwnershipPrivacy:
         headers = {"Authorization": "Bearer token-2-instructor"}
         response = client.get("/api/v1/courses/1/analytics/student-roster", headers=headers)
         assert response.status_code == 403, f"Expected 403 Forbidden, got {response.status_code}: {response.text}"
+
+
+# =============================================================================
+# FND-35: /auth/me must not fabricate a profile for a missing user (NFR-04)
+# =============================================================================
+
+class TestFND35AuthMeMissingUser:
+    """A token whose user no longer exists must be rejected, never answered with a synthetic profile."""
+
+    def test_auth_me_rejects_user_deleted_after_token_validation(self):
+        """Simulate the user record disappearing between authentication and profile lookup."""
+        from unittest.mock import patch
+
+        from app.services.auth_service import AuthService
+
+        headers = {"Authorization": "Bearer token-101-student"}
+        with patch.object(AuthService, "get_user_by_id", return_value=None):
+            response = client.get("/api/v1/auth/me", headers=headers)
+
+        assert response.status_code == 401, f"Expected 401, got {response.status_code}: {response.text}"
+        assert "user101@adaptlearn.edu" not in response.text

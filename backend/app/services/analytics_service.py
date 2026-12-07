@@ -44,6 +44,20 @@ class AnalyticsService:
         self.progress_repo = progress_repo or get_progress_repository()
         self.adaptive_repo = adaptive_repo or get_adaptive_repository()
 
+    def authorize_instructor_course_access(
+        self, user_role: str, user_id: int, course_id: int
+    ) -> None:
+        """Enforce instructor-only access and course ownership (TC-03-1, TC-22-2).
+
+        Raises PermissionError carrying the client-facing message when access is denied.
+        """
+        if user_role != "instructor":
+            raise PermissionError(
+                "Forbidden: Student cannot call instructor endpoints (TC-03-1)"
+            )
+        if not self.progress_repo.is_course_owner(course_id=course_id, instructor_id=user_id):
+            raise PermissionError("Forbidden: Instructor does not own this course (TC-22-2)")
+
     def get_mastery_distribution(self, course_id: int) -> MasteryDistributionResponse:
         """Aggregate student counts per mastery level across all course topics (FR-23)."""
         student_ids = self.progress_repo.get_course_enrolled_students(course_id)

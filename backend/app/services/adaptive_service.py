@@ -25,6 +25,10 @@ from app.repositories.adaptive_repository import (
     AdaptiveRepository,
     get_adaptive_repository,
 )
+from app.repositories.progress_repository import (
+    ProgressRepository,
+    get_progress_repository,
+)
 from app.schemas.adaptive import (
     AdaptiveSettingsResponse,
     AdaptiveSettingsUpdate,
@@ -45,9 +49,55 @@ class AdaptiveService:
         self,
         repository: AdaptiveRepository | None = None,
         strategy_creator: RecommendationStrategyCreator | None = None,
+        progress_repo: ProgressRepository | None = None,
     ) -> None:
         self.repository = repository or get_adaptive_repository()
         self.strategy_creator = strategy_creator
+        self.progress_repo = progress_repo or get_progress_repository()
+
+    def authorize_instructor_course_access(self, instructor_id: int, course_id: int) -> None:
+        """Enforce that an instructor owns the course (NFR-06).
+
+        Raises PermissionError carrying the client-facing message when access is denied.
+        """
+        if not self.progress_repo.is_course_owner(course_id=course_id, instructor_id=instructor_id):
+            raise PermissionError(
+                f"Access forbidden: instructor {instructor_id} does not own course {course_id}"
+            )
+
+    def authorize_recommendations_view(self, viewer_id: int, viewer_role: str, course_id: int) -> None:
+        """Enforce who may read a course's recommendations (FR-18, NFR-05).
+
+        Students must be enrolled; instructors must own the course.
+        Raises PermissionError carrying the client-facing message when access is denied.
+        """
+        if viewer_role == "student":
+            if not self.progress_repo.is_student_enrolled(student_id=viewer_id, course_id=course_id):
+                raise PermissionError(
+                    f"Access forbidden: student {viewer_id} is not enrolled in course {course_id}"
+                )
+        elif viewer_role == "instructor":
+            self.authorize_instructor_course_access(instructor_id=viewer_id, course_id=course_id)
+        else:
+            raise PermissionError("Forbidden: Unauthorized role")
+
+    def get_recommendations_for_viewer(
+        self,
+        viewer_id: int,
+        viewer_role: str,
+        course_id: int,
+        limit: int | None = None,
+    ) -> RecommendationListResponse:
+        """Authorize the viewer, then return recommendations (FR-18, FR-19).
+
+        Students receive their own recommendations; instructors receive the course-level set.
+        """
+        self.authorize_recommendations_view(
+            viewer_id=viewer_id, viewer_role=viewer_role, course_id=course_id
+        )
+        if viewer_role == "student":
+            return self.get_recommendations(course_id=course_id, student_id=viewer_id, limit=limit)
+        return self.get_recommendations(course_id=course_id, limit=limit)
 
     def get_course_settings(self, course_id: int) -> AdaptiveSettingsResponse:
         """Retrieve current adaptive parameters for a course (FR-20)."""
