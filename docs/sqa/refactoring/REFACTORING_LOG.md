@@ -9,11 +9,11 @@
 |---|---|---|---|---|---|
 | R1 | Layer violation / inappropriate intimacy (FND-29) | `app/api/v1/endpoints/{progress,adaptive,analytics}.py` | Toqeer | Done | this file |
 | R2 | Long method, McCabe 16 | `app/core/auth.py::get_current_user` | Toqeer | Done | this file |
-| R3 | Long method, McCabe 17 | `app/services/quiz_service.py::submit_quiz_attempt` | Mustajaab | In progress | `R3_submit_quiz_attempt.md` |
-| R4 | Long method, McCabe 19 | `app/services/learning_path_service.py::get_learning_path` | Hiba | In progress | `R4_get_learning_path.md` |
+| R3 | Long method, McCabe 17 | `app/services/quiz_service.py::submit_quiz_attempt` | Mustajaab | Done (17 → 1) | [R3_submit_quiz_attempt.md](R3_submit_quiz_attempt.md) |
+| R4 | Long method, McCabe 19 | `app/services/learning_path_service.py::get_learning_path` | Hiba | Done (19 → 2) | [R4_get_learning_path.md](R4_get_learning_path.md) |
 | R5 | Missing error boundary (defect found by failure injection) | `app/core/errors.py` | Toqeer | Done | this file |
 
-To stop the smells coming back, commit `747587d` added a **complexity gate**: ruff `C90` with `max-complexity = 10` in `backend/pyproject.toml`, which runs in CI. `quiz_service.py` and `learning_path_service.py` have temporary per-file ignores. These are removed once R3 and R4 are merged.
+To stop the smells coming back, commit `747587d` added a **complexity gate**: ruff `C90` with `max-complexity = 10` in `backend/pyproject.toml`, which runs in CI. `quiz_service.py` and `learning_path_service.py` had temporary per-file ignores. They were removed after R3 (PR #9) and R4 (PR #8) were merged, so the gate now covers all production code.
 
 ---
 
@@ -100,3 +100,19 @@ Status codes, `detail` messages, `WWW-Authenticate` headers and dev-token enviro
 The complexity gate caught `setup_exception_handlers` at 11 after the new handlers were added. The HTTP-error logging was extracted into `_log_http_error` (complexity 4), which brought `setup_exception_handlers` to 8, below the M3 baseline of 9.
 
 **Suite after all of R1, R2 and R5:** `pytest tests` gives **439 passed**. Line coverage is 94%. `ruff check .` reports `All checks passed!` (macOS, Python 3.12, commit `c73215d`).
+
+---
+
+## Final result (all five refactorings merged)
+
+Measured on `main` after PRs #8 and #9, with the temporary C901 ignores removed (macOS, Python 3.12.16, pytest 9.2.0):
+
+| Metric | M3 baseline (`c34d02e`) | Final |
+|---|---|---|
+| Functions over McCabe 10 | 3 | **0** |
+| Functions over McCabe 5 | 23 | 22 |
+| Routers importing `app.repositories` | 3 | 0 |
+| Tests | 429 passed | **489 passed** |
+| Line coverage | 94% (2,887 stmts) | **95%** (2,984 stmts) |
+
+`ruff check .` reports `All checks passed!` with no per-file complexity exceptions for production code.

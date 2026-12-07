@@ -22,9 +22,6 @@ ignore = [
 max-complexity = 10
 
 [tool.ruff.lint.per-file-ignores]
-# TEMPORARY: owner refactoring in M3 (remove when done)
-"app/services/quiz_service.py" = ["C901"]
-"app/services/learning_path_service.py" = ["C901"]
 # complexity gate applies to production code only; test scenarios are linear scripts
 "tests/**" = ["C901"]
 
