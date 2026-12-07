@@ -27,7 +27,7 @@ This is the cover document for the Milestone 3 quality submission. It follows th
 
 ### 1.1 What the SQAP contains
 
-The SQAP (`docs/sqa/SQAP.md`, version 1.0) follows the clause structure of IEEE Std 730-2014. Its approval is pending team review through its pull request, recorded as PR approvals rather than signatures.
+The SQAP (`docs/sqa/SQAP.md`, version 1.0) follows the clause structure of IEEE Std 730-2014. It was approved by Toqeer Ahmed (team lead and SQA lead) on 7 Dec 2026.
 
 | SQAP section | Content |
 | :--- | :--- |
@@ -212,7 +212,7 @@ The full register and residual risk are in `docs/sqa/risk_register.md`, refreshe
 | R-04 Too little time for testing | RSK-020. Tests written with each module. CI on every branch (`68e85a4`) |
 | R-05 Schema changes late | RSK-009, Mitigated. CAPA-M3-02 added a migration for M1 tables |
 | R-06 Uneven workload | RSK-018. Not in the M2 register. Disclosed as an open gap |
-| R-07 Requirements change | RSK-005 and CR-01 or CR-02. CR-01 implemented, sign-off pending |
+| R-07 Requirements change | RSK-005 and CR-01 or CR-02. CR-01 implemented and signed off (7 Dec 2026) |
 | R-08 Merge conflicts, broken main | CAPA-M3-01 (14 conflicts resolved in PR #5). Branch protection with required CI checks enabled on `main` (CAPA-M3-09, closed) |
 | R-09 Thresholds poor on real data | RSK-021. Boundaries tested. Recommendation quality not validated on real data |
 
