@@ -4,7 +4,7 @@
 > **Project**: AdaptLearn<br>
 > **Course**: Software Quality Assurance (SE431)<br>
 > **Standard Reference**: IEEE Std 1044 (Standard Classification for Software Anomalies)<br>
-> **Current Active Defects**: **2 active defects (14 resolved, 1 accepted risk)** *(Updated post Batch 1 Security Rework: DEF-FND-001, DEF-FND-002, DEF-FND-003, DEF-FND-005, DEF-FND-013 resolved; FND-04 accepted risk SEC-RSK-001; DEF-MOD-001, DEF-FE-001 open)*
+> **Current Active Defects**: **9 open (14 resolved or closed, 1 partially resolved, 1 accepted risk; 25 records in total)** *(Updated 7 Dec 2026 for M3 final: DEF-FND-035 closed; DEF-M3-001 added and closed; DEF-M3-002 added and open. Counts in Section 4 are recounted from the Section 2 table.)*
 
 ---
 
@@ -44,15 +44,17 @@ In accordance with IEEE Std 1044, defects are categorized by technical impact (s
 | **DEF-FND-003** | FND-03 | UserRepository unconditionally seeds default accounts with known password in all environments. | S1 - Critical | P1 - Immediate | `backend/app/repositories/user_repository.py:36` | Toqeer Ahmed | **RESOLVED** | CAPA-FND-003 | Verified by `backend/tests/integration/test_batch1_security.py::TestFND03UserRepositorySeeding` (2/2 passed) |
 | **DEF-FND-004** | FND-04 | User registration allows client to select role (student/instructor) without admin approval. | S3 - Moderate | P4 - Low | `backend/app/schemas/auth.py:12` | Toqeer / Hiba | **ACCEPTED RISK** | SEC-RSK-001 | Per FR-01 baseline spec: Academic prototype role self-selection accepted risk; verified intact by `test_fnd04_registration_role_selection_preserved_as_accepted_risk` |
 | **DEF-FND-005** | FND-05 | `create_quiz` does not validate that `question_ids` exist, are active, and belong to target `course_id`. | S1 - Critical | P1 - Immediate | `backend/app/services/quiz_service.py:201` | Mustajaab Ul Fida Qadri | **RESOLVED** | CAPA-FND-005 | Verified by `backend/tests/integration/test_batch1_security.py::TestFND05QuizQuestionValidation` (3/3 passed) |
-| **DEF-FND-006** | FND-06 | `get_recommendations` ignores `student_id`, returning identical non-personalized topics (violates FR-18). | S2 - Major | P2 - High | `backend/app/services/adaptive_service.py:119` | Toqeer Ahmed | **OPEN** | CAPA-FND-006 | Awaiting Rework (`test_recommendations_vary_by_student_mastery_history`) |
-| **DEF-FND-007** | FND-07 | Quiz score denominator counts soft-deleted questions, deflating student scores. | S2 - Major | P2 - High | `backend/app/services/quiz_service.py:442` | Mustajaab Ul Fida Qadri | **OPEN** | CAPA-FND-007 | Awaiting Rework (`test_quiz_scoring_ignores_soft_deleted_questions`) |
-| **DEF-FND-008** | FND-08 | `has_quiz_questions` queries wrong table, allowing topics with questions to be deleted without FK. | S2 - Major | P3 - Normal | `backend/app/repositories/course_repository.py:276` | Hiba / Mustajaab | **OPEN** | CAPA-FND-008 | Awaiting Rework (`test_topic_deletion_blocked_by_unanswered_question_bank_items`) |
-| **DEF-FND-009** | FND-09 | `TopicCreate.order_index` defaults to 0, causing unhandled 500 error on duplicate index collision. | S2 - Major | P3 - Normal | `backend/app/schemas/course.py:126` | Hiba Zulfiqar | **OPEN** | CAPA-FND-009 | Awaiting Rework (`test_create_topics_without_order_index_auto_increments_cleanly`) |
-| **DEF-FND-010** | FND-10 | Inactive prerequisite handling inconsistency between M3 and M4 causes permanent topic lock. | S2 - Major | P3 - Normal | `backend/app/services/learning_path_service.py:174` | Hiba / Toqeer | **OPEN** | CAPA-FND-010 | Awaiting Rework (`test_deactivated_prerequisite_does_not_permanently_lock_learning_path`) |
-| **DEF-FND-011** | FND-11 | Quiz attempts omit unanswered questions from adaptive history; idempotency key ignored. | S2 - Major | P2 - High | `backend/app/services/quiz_service.py:363` | Mustajaab Ul Fida Qadri | **OPEN** | CAPA-FND-011 | Awaiting Rework (`test_quiz_attempt_idempotency_and_omitted_questions_recorded`) |
-| **DEF-FND-012** | FND-12 | Patch question validator desynchronizes options and `correct_option_index`. | S2 - Major | P2 - High | `backend/app/schemas/quiz.py:124` | Mustajaab Ul Fida Qadri | **OPEN** | CAPA-FND-012 | Awaiting Rework (`test_patch_question_options_alone_validates_against_existing_index`) |
+| **DEF-FND-006** | FND-06 | `get_recommendations` ignores `student_id`, returning identical non-personalized topics (violates FR-18). | S2 - Major | P2 - High | `backend/app/services/adaptive_service.py:119` | Toqeer Ahmed | **OPEN** | CAPA-FND-006 | Awaiting Rework (planned regression test `test_recommendations_vary_by_student_mastery_history`, not yet written) |
+| **DEF-FND-007** | FND-07 | Quiz score denominator counts soft-deleted questions, deflating student scores. | S2 - Major | P2 - High | `backend/app/services/quiz_service.py:442` | Mustajaab Ul Fida Qadri | **OPEN** | CAPA-FND-007 | Awaiting Rework (planned regression test `test_quiz_scoring_ignores_soft_deleted_questions`, not yet written) |
+| **DEF-FND-008** | FND-08 | `has_quiz_questions` queries wrong table, allowing topics with questions to be deleted without FK. | S2 - Major | P3 - Normal | `backend/app/repositories/course_repository.py:276` | Hiba / Mustajaab | **OPEN** | CAPA-FND-008 | Awaiting Rework (planned regression test `test_topic_deletion_blocked_by_unanswered_question_bank_items`, not yet written) |
+| **DEF-FND-009** | FND-09 | `TopicCreate.order_index` defaults to 0, causing unhandled 500 error on duplicate index collision. | S2 - Major | P3 - Normal | `backend/app/schemas/course.py:126` | Hiba Zulfiqar | **OPEN** | CAPA-FND-009 | Awaiting Rework (planned regression test `test_create_topics_without_order_index_auto_increments_cleanly`, not yet written) |
+| **DEF-FND-010** | FND-10 | Inactive prerequisite handling inconsistency between M3 and M4 causes permanent topic lock. | S2 - Major | P3 - Normal | `backend/app/services/learning_path_service.py:174` | Hiba / Toqeer | **OPEN** | CAPA-FND-010 | Awaiting Rework (planned regression test `test_deactivated_prerequisite_does_not_permanently_lock_learning_path`, not yet written) |
+| **DEF-FND-011** | FND-11 | Quiz attempts omit unanswered questions from adaptive history; idempotency key ignored. | S2 - Major | P2 - High | `backend/app/services/quiz_service.py:363` | Mustajaab Ul Fida Qadri | **OPEN** | CAPA-FND-011 | Awaiting Rework (planned regression test `test_quiz_attempt_idempotency_and_omitted_questions_recorded`, not yet written) |
+| **DEF-FND-012** | FND-12 | Patch question validator desynchronizes options and `correct_option_index`. | S2 - Major | P2 - High | `backend/app/schemas/quiz.py:124` | Mustajaab Ul Fida Qadri | **OPEN** | CAPA-FND-012 | Awaiting Rework (planned regression test `test_patch_question_options_alone_validates_against_existing_index`, not yet written) |
 | **DEF-FND-013** | FND-13 | `get_student_enrollments` allows instructors to inspect enrollments in courses they do not own (breaches NFR-06). | S1 - Critical | P1 - Immediate | `backend/app/services/course_service.py:506`<br>`backend/app/repositories/progress_repository.py` | Hiba Zulfiqar | **RESOLVED** | CAPA-FND-013 | Verified by `backend/tests/integration/test_batch1_security.py::TestFND13InstructorEnrollmentIsolation` (1/1 passed) |
-| **DEF-FND-035** | FND-35 | `/auth/me` creates synthetic user profile for non-existent authenticated user ID. | S1 - Critical | P1 - Immediate | `backend/app/api/v1/endpoints/auth.py:64` | Toqeer Ahmed | **OPEN** | CAPA-FND-035 | Awaiting Rework (`test_auth_me_returns_401_for_nonexistent_user`) |
+| **DEF-FND-035** | FND-35 | `/auth/me` creates synthetic user profile for non-existent authenticated user ID. | S1 - Critical | P1 - Immediate | `backend/app/api/v1/endpoints/auth.py:64` | Toqeer Ahmed | **CLOSED** | CAPA-FND-035 | Failing test in `b0138ae`; fix in `f60c1d4` (PR #6). Retest 7 Dec 2026: `backend/tests/integration/test_batch1_security.py::TestFND35AuthMeMissingUser::test_auth_me_rejects_user_deleted_after_token_validation` (1/1 passed; fails at `b0138ae`) |
+| **DEF-M3-001** | M3 Failure Injection (`backend/tests/integration/test_failure_injection.py`) | Database error during authentication returned a plain-text 500 instead of the JSON error envelope (NFR-14). | S2 - Major | P2 - High (proposed) | `backend/app/core/errors.py`<br>`backend/app/core/auth.py` | Toqeer Ahmed (fix commit `c73215d`) | **CLOSED** | CAPA-M3-05 | Strict xfail added in `32176c1`; fixed in `c73215d`. Retest 7 Dec 2026: `backend/tests/integration/test_failure_injection.py::TestFailureInjection::test_database_lock_during_authentication_returns_json_envelope` (PASSED) |
+| **DEF-M3-002** | CAPA-M3-08 (observed in M3 failure injection) | Quiz submission HTTP 500 `detail` includes raw exception text (`Atomic quiz submission transaction failed: {exc!s}`), which discloses internal details (information disclosure). | S2 - Major | P2 - High (proposed) | `backend/app/services/quiz_service.py:573` | Mustajaab Ul Fida Qadri | **OPEN** (Retained-Open) | CAPA-M3-08 | No fix yet. Kept out of refactoring R3 on purpose (see `docs/sqa/refactoring/R3_submit_quiz_attempt.md`). Pinned by `backend/tests/unit/test_quiz_submit_characterization.py::TestSubmitPersistenceFailureCharacterization::test_commit_failure_returns_500_with_exact_detail_and_chains_cause`, which must change with the fix |
 
 ---
 
@@ -652,11 +654,49 @@ Enforced course ownership filtering in enrollment queries: instructors can only 
 
 ---
 
+### [DEF-M3-001]: Database Error During Authentication Returns Plain-Text 500 (NFR-14)
+- **Date Reported**: 2026-12-07
+- **Reported By**: M3 failure-injection suite (test added in commit `32176c1`)
+- **Source**: M3 Failure Injection (`backend/tests/integration/test_failure_injection.py`); CAPA-M3-05 in `docs/sqa/M3_final_audit.md`
+- **Assigned To**: Toqeer Ahmed (fix commit `c73215d`)
+- **Module Affected**: `backend/app/core/errors.py`, `backend/app/core/auth.py` (bearer-token validation path)
+- **Severity**: S2 - Major
+- **Priority**: P2 - High (proposed)
+- **Detected At**: `32176c1` (test added as a strict xfail)
+
+#### Description & Trigger Condition
+A database error (a simulated `SQLAlchemyError` lock) raised while the bearer token was being checked against the user table (`UserRepository.get_by_id`) was not caught by any handler. The client received a plain-text `500 Internal Server Error` instead of the JSON error envelope. The existing handlers covered only `HTTPException` and request validation errors.
+
+#### Requirement Violation
+- NFR-14 (plain-language error messages with no internal details exposed)
+
+#### Expected Result
+HTTP 500 with the JSON error envelope and a generic message. No stack trace or internal text.
+
+#### Actual Result (before fix)
+Plain-text `500 Internal Server Error` response, as recorded in the xfail reason in `32176c1`.
+
+#### Corrective Action Taken
+1. `32176c1`: added the failing test as a strict xfail, so the defect was documented without blocking CI.
+2. `c73215d`: added `SQLAlchemyError` and catch-all handlers in `backend/app/core/errors.py`. These return a uniform 500 JSON envelope with a generic message. The xfail marker was removed, so the test now runs as a normal regression test.
+
+#### Resolution & Verification
+- **Status**: **CLOSED**
+- **Verified Date**: 2026-12-07
+- **Verification Evidence**: `backend/tests/integration/test_failure_injection.py::TestFailureInjection::test_database_lock_during_authentication_returns_json_envelope` PASSED in the M3 final run on `2bea4a9`. The two files `test_failure_injection.py` and `test_concurrency.py` gave 12 passed.
+
+---
+
 ## 4. Defect Metrics & Current Quality Summary
 
-- **Total Baseline Defects Logged**: **17** *(12 baseline + 5 Fagan Batch 1)*
-- **Open Defects**: **2** (`DEF-MOD-001` missing teammate modules, `DEF-FE-001` frontend quiz view blocked)
-- **Accepted Risks**: **1** (`DEF-FND-004` / `SEC-RSK-001` registration role self-selection per FR-01)
-- **Closed / Verified Defects**: **14** (`DEF-AUTH-001..003`, `DEF-DATA-001`, `DEF-ARCH-001`, `DEF-DOC-001`, `DEF-CI-001`, `DEF-CONC-001..003`, `DEF-FND-001`, `DEF-FND-002`, `DEF-FND-003`, `DEF-FND-005`, `DEF-FND-013`)
-- **Automated Regression Status**: **260 passed (100% pass rate across 25 test modules)**
-- **Static Analysis Status**: 0 errors, 0 warnings (Ruff check clean)
+Counts below were recounted from the Section 2 table on 7 Dec 2026 (M3 final).
+
+- **Defect records in the Section 2 table**: **25**
+- **Closed / resolved**: **14** (`DEF-AUTH-001..003`, `DEF-DATA-001`, `DEF-ARCH-001`, `DEF-DOC-001`, `DEF-CI-001`, `DEF-FND-001`, `DEF-FND-002`, `DEF-FND-003`, `DEF-FND-005`, `DEF-FND-013`, `DEF-FND-035`, `DEF-M3-001`)
+- **Partially resolved**: **1** (`DEF-MOD-001`, awaiting the Module 1 merge)
+- **Open**: **9** (`DEF-FE-001`, `DEF-FND-006` to `DEF-FND-012`, `DEF-M3-002`)
+- **Accepted risks**: **1** (`DEF-FND-004` / `SEC-RSK-001`, registration role self-selection per FR-01)
+- **Detailed records in Section 3**: **18** (17 earlier records plus `DEF-M3-001`)
+- **Related records not in the Section 2 table**: `DEF-CONC-001..003` (detail records marked RESOLVED, no table row)
+- **Automated regression status (M3 final run, commit `2bea4a9`)**: **489 passed, 0 failed, 0 xfail, 0 skipped** (backend, pytest 9.2.0). Full evidence is in `docs/sqa/test_execution_report.md`.
+- **Static analysis**: `ruff check .` passed. No function in `app/` is above McCabe complexity 10.
