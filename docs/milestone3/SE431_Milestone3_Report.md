@@ -355,9 +355,9 @@ R3 and R4 are done. Their evidence is in `docs/sqa/refactoring/R3_submit_quiz_at
 - **Coverage gate.** CI enforces 60%. The NFR-17 target is 80%. Measured coverage is 95%.
 - **Branch protection.** Required CI checks are enforced on `main`, but no review approval is required and administrators are not bound.
 - **Limited independence.** The SQA lead authors M3 and M5.
-- **AI assistance.** Recorded in `docs/ai-usage-log.md`. Earlier entries record Google Antigravity (Gemini 3.8 Flash). M3 work was also produced with Anthropic Claude: entry 33 covers Toqeer's tasks, and entries 34 and 35 cover the tasks committed under Mustajaab's and Hiba's names. Each member must be able to explain the code and tests they are credited with.
+- **AI assistance.** Recorded in `docs/ai-usage-log.md`. Earlier entries record Google Antigravity (Gemini 3.8 Flash). M3 work was also produced with Anthropic Claude: entry 33 covers Toqeer's tasks, entries 34 and 35 cover the tasks committed under Mustajaab's and Hiba's names, and entry 36 covers the demo-rehearsal fixes (PR #14), the CI screenshot (PR #15) and the submission material. Each member must be able to explain the code and tests they are credited with.
 - **Approval.** The SQAP is pending team review.
 
 ### Open items before final merge
 
-None. All owner deliverables were merged (PRs #8 to #12). Before submission, confirm that fix PR #14 (FND-006, DEF-M3-003) is merged.
+None. All owner deliverables were merged (PRs #8 to #12). Fix PR #14 (FND-006, DEF-M3-003) was merged at `26d26fa` and the CI screenshot PR #15 at `6f508b8`, both with CI green.
