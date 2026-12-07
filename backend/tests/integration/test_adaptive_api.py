@@ -11,6 +11,7 @@ Requirements Traceability:
 import pytest
 from fastapi.testclient import TestClient
 
+from app.engine.mastery_calculator import ResponseRecord
 from app.engine.recommendation_strategy import TopicRecommendationInput
 from app.main import app
 from app.repositories.adaptive_repository import get_adaptive_repository
@@ -130,6 +131,15 @@ class TestRecommendationsEndpoint:
             TopicRecommendationInput(topic_id=5, name="Topic E", mastery_level="Not Assessed", score=0.0, prerequisites=()),
         ]
         reset_repository.set_course_topics(course_id, topics)
+
+        # Since DEF-FND-006 the student's own responses set the mastery shown above.
+        # Five Easy answers per topic give the TC-18-3 scores (A 0.6, B 0.4, C 0.2, D 1.0);
+        # Topic E has no responses, so it stays Not Assessed.
+        for topic_id, correct in ((1, 3), (2, 2), (3, 1), (4, 5)):
+            for i in range(5):
+                reset_repository.append_student_response(
+                    101, topic_id, ResponseRecord(is_correct=i < correct, difficulty="Easy")
+                )
 
         response = client.get(f"/api/v1/courses/{course_id}/recommendations", headers=student_headers)
         assert response.status_code == 200

@@ -96,7 +96,7 @@ Every module therefore has a reviewer who did not write it. **Limited independen
 The full register is in [risk_register.md](risk_register.md). The current top product risks, as the team understands them, are:
 
 1. **Open S1 defect DEF-FND-035**: `/auth/me` creates a synthetic profile for an unknown user ID (NFR-04, NFR-06). Status Open.
-2. **Open S2 defects affecting grading and recommendations**: DEF-FND-006 (recommendations ignore the student, FR-18), DEF-FND-007 (the score denominator counts soft-deleted questions and deflates student scores, FR-13), DEF-FND-011 (unanswered questions omitted from adaptive history, FR-13), DEF-FND-012 (question patch desynchronises options and answer index, FR-08).
+2. **Open S2 defects affecting grading**: DEF-FND-007 (the score denominator counts soft-deleted questions and deflates student scores, FR-13), DEF-FND-011 (unanswered questions omitted from adaptive history, FR-13), DEF-FND-012 (question patch desynchronises options and answer index, FR-08). DEF-FND-006 (recommendations ignored the student, FR-18) was fixed in `fdbdb31` and is closed.
 3. **Static typing debt**: MyPy reports 81 errors on the M3 re-run (MyPy 2.4.1, SQLAlchemy 2.1), not the 0 reported in M2. See 6.3.
 4. **SQLite write contention** (RSK-008): mitigated by a 30-second busy timeout and a 12-thread test.
 5. **Unverified performance and usability** (NFR-01, NFR-02, NFR-12, NFR-13): no load or browser test has run.
@@ -167,7 +167,7 @@ Person-hours were not recorded and are not estimated here. M3 was submitted on 7
   - Concurrency tests with a ThreadPoolExecutor (`test_concurrency.py`). Failure injection: a persistence error must roll back the whole attempt (NFR-08).
   - Migration tests (upgrade, downgrade, parity) and logging redaction tests.
   - Frontend unit tests (`npm test`) and production build.
-  - Coverage: 95% line coverage over `backend/app` (2,984 statements) on `2bea4a9`, measured by pytest-cov. It was 94% after PR #5.
+  - Coverage: 95% line coverage over `backend/app` (2,994 statements) on `fdbdb31`, after the FND-006 fix (PR #14), measured by pytest-cov. It was 95% (2,984 statements) on `2bea4a9` and 94% after PR #5.
 - **Validation.** Peer usability walkthrough (NFR-12) and cross-browser viewport tests (NFR-13) are planned and not yet executed.
 
 **5.1.3 Product acceptability and submission-readiness checklist.**
@@ -175,11 +175,11 @@ Person-hours were not recorded and are not estimated here. M3 was submitted on 7
 | Criterion | Threshold | Current evidence | Status |
 | :--- | :--- | :--- | :--- |
 | Ruff lint | 0 errors (NFR-16) | CI backend job, PR #5 | Met |
-| Test suite | 0 failures | 489 passed, 0 failed (`2bea4a9`; 429 after PR #5) | Met |
-| Line coverage | at least 80% (NFR-17) | 95% (2,984 statements, `2bea4a9`) | Met |
+| Test suite | 0 failures | 493 passed, 0 failed (`fdbdb31`, after the FND-006 fix; 489 on `2bea4a9`; 429 after PR #5) | Met |
+| Line coverage | at least 80% (NFR-17) | 95% (2,994 statements, `fdbdb31`) | Met |
 | CI coverage gate | at least 60% | `--cov-fail-under=60` enforced | Met |
 | Open S1 defects | 0 | FND-35 fixed and verified in M3 (`TestFND35AuthMeMissingUser`, commits `b0138ae`→`f60c1d4`). DEF-MOD-001 (M1 merge pending) resolved by PR #5 | Met |
-| Open S2 defects | 0 | 8 open in `defect_log.md` | Not met |
+| Open S2 defects | 0 | 8 open in `defect_log.md` (all S2; DEF-FND-006 closed in `fdbdb31`) | Not met |
 | MyPy | Team target 0 (not an NFR) | 81 errors | Not met. Justified deferral: most errors come from legacy `Column()` model declarations, which mypy types as `Column[str]` and not `str`. The fix is migrating models to SQLAlchemy 2 `Mapped[...]` annotations (planned post-M3) |
 | External findings | 40 of 40 dispositioned | 40 reconciled (desk-based); batches 2 to 4 not complete | Partly met |
 | Load test | NFR-01, NFR-02 verified | Not executed | **Open**: no load-test harness was built |

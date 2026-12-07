@@ -123,7 +123,7 @@ export function AdaptiveSettings() {
         <div>
           <h2 className="view-title">Adaptive Engine Parameters (FR-20)</h2>
           <p className="view-subtitle">
-            Configure the sliding window $N$, difficulty weights, evaluation thresholds, and minimum responses.
+            Configure the sliding window N, difficulty weights, evaluation thresholds, and minimum responses.
           </p>
         </div>
         <div className="course-selector-box">
@@ -170,7 +170,7 @@ export function AdaptiveSettings() {
               {/* Window Size N */}
               <div className="form-group">
                 <label htmlFor="window-size">
-                  Recent Response Window ($N$):
+                  Recent Response Window (N):
                   <span className="field-hint">Number of recent responses used for mastery</span>
                 </label>
                 <input

@@ -9,6 +9,7 @@ domain results to API schema contracts. It contains ZERO web router or SQL logic
 """
 
 import logging
+from dataclasses import replace
 
 from app.engine.mastery_calculator import (
     MasteryCalculator,
@@ -180,12 +181,18 @@ class AdaptiveService:
     def get_recommendations(
         self,
         course_id: int,
-        student_id: int = 1,
+        student_id: int | None = None,
         limit: int | None = None,
         strategy_name: str = "rule_based",
     ) -> RecommendationListResponse:
-        """Generate ordered topic recommendations for a student in a course (FR-18, FR-19)."""
+        """Generate ordered topic recommendations for a course (FR-18, FR-19).
+
+        With a student_id, each topic carries that student's own mastery (DEF-FND-006).
+        Without one (the instructor view), the course-level topic list is used.
+        """
         topics: list[TopicRecommendationInput] = self.repository.get_course_topics(course_id)
+        if student_id is not None:
+            topics = self._with_student_mastery(course_id, student_id, topics)
         prereqs = self.repository.get_course_prerequisites(course_id)
 
         creator = self.strategy_creator or get_strategy_creator(strategy_name)
@@ -211,6 +218,22 @@ class AdaptiveService:
             recommendations=rec_responses,
             total_recommended=len(rec_responses),
         )
+
+    def _with_student_mastery(
+        self,
+        course_id: int,
+        student_id: int,
+        topics: list[TopicRecommendationInput],
+    ) -> list[TopicRecommendationInput]:
+        """Return copies of the topics carrying this student's mastery score and level."""
+        calculator = MasteryCalculator.from_parameters(self.repository.get_course_settings(course_id))
+        personalized = []
+        for topic in topics:
+            result = calculator.calculate_mastery(
+                self.repository.get_student_topic_responses(student_id, topic.topic_id)
+            )
+            personalized.append(replace(topic, mastery_level=result.level, score=result.score))
+        return personalized
 
     def recalculate_attempt_mastery(
         self, request: AttemptMasteryRecalculateRequest

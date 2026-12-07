@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { api } from '../api/client';
 import { useAuth } from '../context/useAuth';
+import { questionStatRow, rosterTopics } from '../utils/analyticsView';
 
 export function InstructorAnalytics() {
   const { user } = useAuth();
@@ -219,7 +220,6 @@ export function InstructorAnalytics() {
                     <tr>
                       <th>Student ID</th>
                       <th>Student Name</th>
-                      <th>Email</th>
                       <th>Topic Mastery Levels</th>
                     </tr>
                   </thead>
@@ -228,14 +228,13 @@ export function InstructorAnalytics() {
                       <tr key={student.student_id}>
                         <td>#{student.student_id}</td>
                         <td className="font-semibold">{student.student_name}</td>
-                        <td className="text-muted">{student.student_email}</td>
                         <td>
                           <div className="roster-topics-cell">
-                            {student.topics?.map((t) => (
+                            {rosterTopics(student).map((t) => (
                               <span
                                 key={t.topic_id}
                                 className={`mastery-badge ${getMasteryBadgeClass(t.mastery_level)}`}
-                                title={`${t.topic_name}: ${(t.mastery_score * 100).toFixed(0)}% (${t.response_count} responses)`}
+                                title={t.title}
                               >
                                 {t.topic_name}: {t.mastery_level}
                               </span>
@@ -272,7 +271,9 @@ export function InstructorAnalytics() {
                     </tr>
                   </thead>
                   <tbody>
-                    {questions.questions?.map((q) => (
+                    {questions.questions?.map((q) => {
+                      const row = questionStatRow(q);
+                      return (
                       <tr key={q.question_id}>
                         <td>#{q.question_id}</td>
                         <td>
@@ -280,24 +281,25 @@ export function InstructorAnalytics() {
                             {q.difficulty}
                           </span>
                         </td>
-                        <td className="question-statement">{q.statement}</td>
-                        <td>{q.total_attempts}</td>
-                        <td>{q.correct_attempts}</td>
+                        <td className="question-statement">{row.statement}</td>
+                        <td>{row.timesAnswered}</td>
+                        <td>{row.correctCount}</td>
                         <td>
                           <span
                             className={
-                              q.percentage_correct >= 70
+                              row.band === 'high'
                                 ? 'text-success font-bold'
-                                : q.percentage_correct >= 40
+                                : row.band === 'medium'
                                 ? 'text-warning font-bold'
                                 : 'text-danger font-bold'
                             }
                           >
-                            {q.percentage_correct.toFixed(1)}%
+                            {row.percentLabel}
                           </span>
                         </td>
                       </tr>
-                    ))}
+                    );
+                    })}
                   </tbody>
                 </table>
               </div>
