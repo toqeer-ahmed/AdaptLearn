@@ -12,8 +12,9 @@ Requirements Traceability:
 - NFR-06: Cross-student data privacy.
 - NFR-08: Transactional atomicity (attempt + answers + stats + adaptive updates).
 """
+
+import contextlib
 import tempfile
-from contextlib import suppress
 from pathlib import Path
 
 import pytest
@@ -54,7 +55,7 @@ def temp_db():
 
     engine.dispose()
     if db_path.exists():
-        with suppress(PermissionError):
+        with contextlib.suppress(PermissionError):
             db_path.unlink()
 
 
@@ -67,7 +68,11 @@ class TestQuizServiceQuestionBank:
         prog_repo = ProgressRepository(session_factory=session_factory)
         prog_repo.set_course_owner(course_id=1, instructor_id=1)
 
-        service = QuizService(quiz_repository=quiz_repo, progress_repository=prog_repo, session_factory=session_factory)
+        service = QuizService(
+            quiz_repository=quiz_repo,
+            progress_repository=prog_repo,
+            session_factory=session_factory,
+        )
         payload = QuestionCreate(
             statement="What is test-driven development?",
             options=["Write tests first", "Write code first", "No tests needed"],
@@ -89,7 +94,11 @@ class TestQuizServiceQuestionBank:
         prog_repo = ProgressRepository(session_factory=session_factory)
         prog_repo.set_course_owner(course_id=1, instructor_id=1)
 
-        service = QuizService(quiz_repository=quiz_repo, progress_repository=prog_repo, session_factory=session_factory)
+        service = QuizService(
+            quiz_repository=quiz_repo,
+            progress_repository=prog_repo,
+            session_factory=session_factory,
+        )
         payload = QuestionCreate(
             statement="Question statement",
             options=["A", "B"],
@@ -107,7 +116,11 @@ class TestQuizServiceQuestionBank:
         quiz_repo = QuizRepository(session_factory=session_factory)
         prog_repo = ProgressRepository(session_factory=session_factory)
         prog_repo.set_course_owner(course_id=1, instructor_id=1)
-        service = QuizService(quiz_repository=quiz_repo, progress_repository=prog_repo, session_factory=session_factory)
+        service = QuizService(
+            quiz_repository=quiz_repo,
+            progress_repository=prog_repo,
+            session_factory=session_factory,
+        )
 
         created = service.create_question(
             course_id=1,
@@ -136,7 +149,9 @@ class TestQuizServiceQuestionBank:
             session_factory=session_factory,
         )
         with pytest.raises(HTTPException) as exc:
-            service.update_question(question_id=9999, payload=QuestionUpdate(statement="X"), instructor_id=1)
+            service.update_question(
+                question_id=9999, payload=QuestionUpdate(statement="X"), instructor_id=1
+            )
         assert exc.value.status_code == 404
 
     def test_delete_question_hard_delete_when_unanswered(self, temp_db):
@@ -144,11 +159,20 @@ class TestQuizServiceQuestionBank:
         quiz_repo = QuizRepository(session_factory=session_factory)
         prog_repo = ProgressRepository(session_factory=session_factory)
         prog_repo.set_course_owner(course_id=1, instructor_id=1)
-        service = QuizService(quiz_repository=quiz_repo, progress_repository=prog_repo, session_factory=session_factory)
+        service = QuizService(
+            quiz_repository=quiz_repo,
+            progress_repository=prog_repo,
+            session_factory=session_factory,
+        )
 
         created = service.create_question(
             course_id=1,
-            payload=QuestionCreate(statement="To be deleted", options=["A", "B"], correct_option_index=0, difficulty="Easy"),
+            payload=QuestionCreate(
+                statement="To be deleted",
+                options=["A", "B"],
+                correct_option_index=0,
+                difficulty="Easy",
+            ),
             instructor_id=1,
         )
 
@@ -162,24 +186,35 @@ class TestQuizServiceQuestionBank:
         quiz_repo = QuizRepository(session_factory=session_factory)
         prog_repo = ProgressRepository(session_factory=session_factory)
         prog_repo.set_course_owner(course_id=1, instructor_id=1)
-        service = QuizService(quiz_repository=quiz_repo, progress_repository=prog_repo, session_factory=session_factory)
+        service = QuizService(
+            quiz_repository=quiz_repo,
+            progress_repository=prog_repo,
+            session_factory=session_factory,
+        )
 
         created = service.create_question(
             course_id=1,
-            payload=QuestionCreate(statement="Answered item", options=["A", "B"], correct_option_index=1, difficulty="Medium"),
+            payload=QuestionCreate(
+                statement="Answered item",
+                options=["A", "B"],
+                correct_option_index=1,
+                difficulty="Medium",
+            ),
             instructor_id=1,
         )
 
-        quiz_repo.record_attempt_answers([
-            AnswerRecordInput(
-                attempt_id=1,
-                question_id=created.id,
-                selected_option_index=1,
-                is_correct=True,
-                topic_id=1,
-                difficulty_at_attempt="Medium",
-            )
-        ])
+        quiz_repo.record_attempt_answers(
+            [
+                AnswerRecordInput(
+                    attempt_id=1,
+                    question_id=created.id,
+                    selected_option_index=1,
+                    is_correct=True,
+                    topic_id=1,
+                    difficulty_at_attempt="Medium",
+                )
+            ]
+        )
 
         result = service.delete_question(question_id=created.id, instructor_id=1)
         assert result["soft_deleted"] is True
@@ -198,11 +233,17 @@ class TestQuizServiceQuizManagement:
         quiz_repo = QuizRepository(session_factory=session_factory)
         prog_repo = ProgressRepository(session_factory=session_factory)
         prog_repo.set_course_owner(course_id=1, instructor_id=1)
-        service = QuizService(quiz_repository=quiz_repo, progress_repository=prog_repo, session_factory=session_factory)
+        service = QuizService(
+            quiz_repository=quiz_repo,
+            progress_repository=prog_repo,
+            session_factory=session_factory,
+        )
 
         q1 = service.create_question(
             course_id=1,
-            payload=QuestionCreate(statement="Q1", options=["A", "B"], correct_option_index=0, difficulty="Easy"),
+            payload=QuestionCreate(
+                statement="Q1", options=["A", "B"], correct_option_index=0, difficulty="Easy"
+            ),
             instructor_id=1,
         )
 
@@ -224,7 +265,11 @@ class TestQuizServiceQuizManagement:
         quiz_repo = QuizRepository(session_factory=session_factory)
         prog_repo = ProgressRepository(session_factory=session_factory)
         prog_repo.set_course_owner(course_id=1, instructor_id=1)
-        service = QuizService(quiz_repository=quiz_repo, progress_repository=prog_repo, session_factory=session_factory)
+        service = QuizService(
+            quiz_repository=quiz_repo,
+            progress_repository=prog_repo,
+            session_factory=session_factory,
+        )
 
         empty_quiz = service.create_quiz(
             course_id=1,
@@ -243,7 +288,11 @@ class TestQuizServiceQuizManagement:
         prog_repo = ProgressRepository(session_factory=session_factory)
         prog_repo.set_course_owner(course_id=1, instructor_id=1)
         prog_repo.enroll_student(student_id=101, course_id=1)
-        service = QuizService(quiz_repository=quiz_repo, progress_repository=prog_repo, session_factory=session_factory)
+        service = QuizService(
+            quiz_repository=quiz_repo,
+            progress_repository=prog_repo,
+            session_factory=session_factory,
+        )
 
         q1 = service.create_question(
             course_id=1,
@@ -277,7 +326,11 @@ class TestQuizServiceQuizManagement:
         quiz_repo = QuizRepository(session_factory=session_factory)
         prog_repo = ProgressRepository(session_factory=session_factory)
         prog_repo.set_course_owner(course_id=1, instructor_id=1)
-        service = QuizService(quiz_repository=quiz_repo, progress_repository=prog_repo, session_factory=session_factory)
+        service = QuizService(
+            quiz_repository=quiz_repo,
+            progress_repository=prog_repo,
+            session_factory=session_factory,
+        )
 
         quiz = service.create_quiz(
             course_id=1,
@@ -295,13 +348,19 @@ class TestQuizServiceQuizManagement:
         quiz_repo = QuizRepository(session_factory=session_factory)
         prog_repo = ProgressRepository(session_factory=session_factory)
         prog_repo.enroll_student(student_id=101, course_id=1)
-        service = QuizService(quiz_repository=quiz_repo, progress_repository=prog_repo, session_factory=session_factory)
+        service = QuizService(
+            quiz_repository=quiz_repo,
+            progress_repository=prog_repo,
+            session_factory=session_factory,
+        )
 
         prog_repo.set_course_owner(course_id=1, instructor_id=1)
         for i in range(4):
             service.create_question(
                 course_id=1,
-                payload=QuestionCreate(statement=f"Q{i}", options=["A", "B"], correct_option_index=0, difficulty="Easy"),
+                payload=QuestionCreate(
+                    statement=f"Q{i}", options=["A", "B"], correct_option_index=0, difficulty="Easy"
+                ),
                 instructor_id=1,
                 topic_id=7,
             )
@@ -337,13 +396,17 @@ class TestQuizServiceSubmissionAndGrading:
 
         q1 = service.create_question(
             course_id=1,
-            payload=QuestionCreate(statement="Q1", options=["A", "B"], correct_option_index=0, difficulty="Easy"),
+            payload=QuestionCreate(
+                statement="Q1", options=["A", "B"], correct_option_index=0, difficulty="Easy"
+            ),
             instructor_id=1,
             topic_id=1,
         )
         q2 = service.create_question(
             course_id=1,
-            payload=QuestionCreate(statement="Q2", options=["C", "D"], correct_option_index=1, difficulty="Hard"),
+            payload=QuestionCreate(
+                statement="Q2", options=["C", "D"], correct_option_index=1, difficulty="Hard"
+            ),
             instructor_id=1,
             topic_id=2,
         )
@@ -374,13 +437,17 @@ class TestQuizServiceSubmissionAndGrading:
         # Verify atomic database persistence
         with session_factory() as session:
             # Check attempt in quiz_attempts
-            attempt_row = session.query(AttemptModel).filter_by(attempt_id=result.attempt_id).first()
+            attempt_row = (
+                session.query(AttemptModel).filter_by(attempt_id=result.attempt_id).first()
+            )
             assert attempt_row is not None
             assert attempt_row.score == 0.5
             assert attempt_row.student_id == 101
 
             # Check individual answers in attempt_answers
-            answers_rows = session.query(AttemptAnswerModel).filter_by(attempt_id=result.attempt_id).all()
+            answers_rows = (
+                session.query(AttemptAnswerModel).filter_by(attempt_id=result.attempt_id).all()
+            )
             assert len(answers_rows) == 2
 
             # Check question stats in course_question_stats (FR-24)
@@ -395,7 +462,9 @@ class TestQuizServiceSubmissionAndGrading:
             assert q2_stat.correct_count == 0
 
             # Check adaptive topic responses for M3 (FR-16)
-            topic_responses = session.query(StudentTopicResponseModel).filter_by(student_id=101).all()
+            topic_responses = (
+                session.query(StudentTopicResponseModel).filter_by(student_id=101).all()
+            )
             assert len(topic_responses) == 2
 
     def test_submit_quiz_attempt_invalid_question_id_rejected(self, temp_db):
@@ -405,11 +474,17 @@ class TestQuizServiceSubmissionAndGrading:
         prog_repo = ProgressRepository(session_factory=session_factory)
         prog_repo.set_course_owner(course_id=1, instructor_id=1)
         prog_repo.enroll_student(student_id=101, course_id=1)
-        service = QuizService(quiz_repository=quiz_repo, progress_repository=prog_repo, session_factory=session_factory)
+        service = QuizService(
+            quiz_repository=quiz_repo,
+            progress_repository=prog_repo,
+            session_factory=session_factory,
+        )
 
         q1 = service.create_question(
             course_id=1,
-            payload=QuestionCreate(statement="Q1", options=["A", "B"], correct_option_index=0, difficulty="Easy"),
+            payload=QuestionCreate(
+                statement="Q1", options=["A", "B"], correct_option_index=0, difficulty="Easy"
+            ),
             instructor_id=1,
         )
         quiz = service.create_quiz(
@@ -437,11 +512,17 @@ class TestQuizServiceSubmissionAndGrading:
         prog_repo.set_course_owner(course_id=1, instructor_id=1)
         prog_repo.enroll_student(student_id=101, course_id=1)
         prog_repo.enroll_student(student_id=102, course_id=1)
-        service = QuizService(quiz_repository=quiz_repo, progress_repository=prog_repo, session_factory=session_factory)
+        service = QuizService(
+            quiz_repository=quiz_repo,
+            progress_repository=prog_repo,
+            session_factory=session_factory,
+        )
 
         q1 = service.create_question(
             course_id=1,
-            payload=QuestionCreate(statement="Q1", options=["A", "B"], correct_option_index=0, difficulty="Easy"),
+            payload=QuestionCreate(
+                statement="Q1", options=["A", "B"], correct_option_index=0, difficulty="Easy"
+            ),
             instructor_id=1,
         )
         quiz = service.create_quiz(
@@ -463,7 +544,9 @@ class TestQuizServiceSubmissionAndGrading:
         assert owner_view.attempt_id == result.attempt_id
 
         # Course instructor (Instructor 1) can view
-        instructor_view = service.get_attempt_result(result.attempt_id, user_id=1, role="instructor")
+        instructor_view = service.get_attempt_result(
+            result.attempt_id, user_id=1, role="instructor"
+        )
         assert instructor_view.attempt_id == result.attempt_id
 
         # Another student (Student 102) is forbidden

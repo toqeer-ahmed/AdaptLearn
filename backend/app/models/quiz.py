@@ -10,6 +10,7 @@ Requirements Traceability:
 - NFR-07 & NFR-09: Relational schema constraints and foreign keys.
 - Decision D2 & D3: JSON array options, single correct option index, join table.
 """
+
 import json
 from datetime import datetime, timezone
 
@@ -25,6 +26,7 @@ def utc_now() -> datetime:
 
 class QuestionModel(Base):
     """Multiple-choice assessment question entity (FR-08, FR-09)."""
+
     __tablename__ = "questions"
 
     id = Column(Integer, primary_key=True, autoincrement=True, index=True)
@@ -54,6 +56,7 @@ class QuestionModel(Base):
 
 class QuizModel(Base):
     """Formal assessment or practice quiz entity (FR-10, FR-12)."""
+
     __tablename__ = "quizzes"
 
     id = Column(Integer, primary_key=True, autoincrement=True, index=True)
@@ -68,6 +71,7 @@ class QuizModel(Base):
 
 class QuizQuestionModel(Base):
     """Join table associating questions with quizzes in presentation sequence (FR-10, FR-11)."""
+
     __tablename__ = "quiz_questions"
 
     quiz_id = Column(Integer, ForeignKey("quizzes.id", ondelete="CASCADE"), primary_key=True)
@@ -77,6 +81,7 @@ class QuizQuestionModel(Base):
 
 class AttemptAnswerModel(Base):
     """Individual question answer submitted during a quiz attempt (FR-13, FR-14)."""
+
     __tablename__ = "attempt_answers"
 
     id = Column(Integer, primary_key=True, autoincrement=True)

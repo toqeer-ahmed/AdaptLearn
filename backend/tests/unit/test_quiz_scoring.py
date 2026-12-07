@@ -29,8 +29,9 @@ Basis Paths:
 - Basis Path 4 (Partial / Unanswered Submission Handling):
   Student submits answers for subset M < N. Unanswered questions receive 0 credit; denominator remains total quiz questions.
 """
+
+import contextlib
 import tempfile
-from contextlib import suppress
 from pathlib import Path
 from unittest.mock import patch
 
@@ -95,7 +96,7 @@ def scoring_env():
 
     engine.dispose()
     if db_path.exists():
-        with suppress(PermissionError):
+        with contextlib.suppress(PermissionError):
             db_path.unlink()
 
 
@@ -113,8 +114,12 @@ class TestBasisPathScoring:
         q1 = service.create_question(
             course_id=cid,
             payload=QuestionCreate(
-                course_id=cid, topic_id=10, statement="Topic 10 Q1",
-                options=["A", "B", "C"], correct_option_index=0, difficulty="easy",
+                course_id=cid,
+                topic_id=10,
+                statement="Topic 10 Q1",
+                options=["A", "B", "C"],
+                correct_option_index=0,
+                difficulty="easy",
             ),
             instructor_id=iid,
             topic_id=10,
@@ -122,8 +127,12 @@ class TestBasisPathScoring:
         q2 = service.create_question(
             course_id=cid,
             payload=QuestionCreate(
-                course_id=cid, topic_id=10, statement="Topic 10 Q2",
-                options=["X", "Y", "Z"], correct_option_index=1, difficulty="medium",
+                course_id=cid,
+                topic_id=10,
+                statement="Topic 10 Q2",
+                options=["X", "Y", "Z"],
+                correct_option_index=1,
+                difficulty="medium",
             ),
             instructor_id=iid,
             topic_id=10,
@@ -131,8 +140,12 @@ class TestBasisPathScoring:
         q3 = service.create_question(
             course_id=cid,
             payload=QuestionCreate(
-                course_id=cid, topic_id=20, statement="Topic 20 Q1",
-                options=["1", "2", "3", "4"], correct_option_index=2, difficulty="hard",
+                course_id=cid,
+                topic_id=20,
+                statement="Topic 20 Q1",
+                options=["1", "2", "3", "4"],
+                correct_option_index=2,
+                difficulty="hard",
             ),
             instructor_id=iid,
             topic_id=20,
@@ -148,11 +161,13 @@ class TestBasisPathScoring:
         service.publish_quiz(quiz.id, is_published=True, instructor_id=iid)
 
         # Submit attempt with all correct choices
-        submission = QuizAttemptSubmitRequest(answers=[
-            AnswerSubmissionItem(question_id=q1.id, selected_option_index=0),
-            AnswerSubmissionItem(question_id=q2.id, selected_option_index=1),
-            AnswerSubmissionItem(question_id=q3.id, selected_option_index=2),
-        ])
+        submission = QuizAttemptSubmitRequest(
+            answers=[
+                AnswerSubmissionItem(question_id=q1.id, selected_option_index=0),
+                AnswerSubmissionItem(question_id=q2.id, selected_option_index=1),
+                AnswerSubmissionItem(question_id=q3.id, selected_option_index=2),
+            ]
+        )
         result = service.submit_quiz_attempt(quiz.id, sid, submission)
 
         assert result.total_questions == 3
@@ -180,8 +195,12 @@ class TestBasisPathScoring:
         q1 = service.create_question(
             course_id=cid,
             payload=QuestionCreate(
-                course_id=cid, topic_id=10, statement="Topic 10 Q1",
-                options=["A", "B", "C"], correct_option_index=0, difficulty="easy",
+                course_id=cid,
+                topic_id=10,
+                statement="Topic 10 Q1",
+                options=["A", "B", "C"],
+                correct_option_index=0,
+                difficulty="easy",
             ),
             instructor_id=iid,
             topic_id=10,
@@ -189,8 +208,12 @@ class TestBasisPathScoring:
         q2 = service.create_question(
             course_id=cid,
             payload=QuestionCreate(
-                course_id=cid, topic_id=10, statement="Topic 10 Q2",
-                options=["X", "Y", "Z"], correct_option_index=1, difficulty="medium",
+                course_id=cid,
+                topic_id=10,
+                statement="Topic 10 Q2",
+                options=["X", "Y", "Z"],
+                correct_option_index=1,
+                difficulty="medium",
             ),
             instructor_id=iid,
             topic_id=10,
@@ -198,18 +221,18 @@ class TestBasisPathScoring:
 
         quiz = service.create_quiz(
             course_id=cid,
-            payload=QuizCreate(
-                course_id=cid, title="Zero Score Quiz", question_ids=[q1.id, q2.id]
-            ),
+            payload=QuizCreate(course_id=cid, title="Zero Score Quiz", question_ids=[q1.id, q2.id]),
             instructor_id=iid,
         )
         service.publish_quiz(quiz.id, is_published=True, instructor_id=iid)
 
         # Submit deliberately incorrect answers
-        submission = QuizAttemptSubmitRequest(answers=[
-            AnswerSubmissionItem(question_id=q1.id, selected_option_index=1),
-            AnswerSubmissionItem(question_id=q2.id, selected_option_index=2),
-        ])
+        submission = QuizAttemptSubmitRequest(
+            answers=[
+                AnswerSubmissionItem(question_id=q1.id, selected_option_index=1),
+                AnswerSubmissionItem(question_id=q2.id, selected_option_index=2),
+            ]
+        )
         result = service.submit_quiz_attempt(quiz.id, sid, submission)
 
         assert result.total_questions == 2
@@ -233,8 +256,12 @@ class TestBasisPathScoring:
         q1 = service.create_question(
             course_id=cid,
             payload=QuestionCreate(
-                course_id=cid, topic_id=10, statement="Q1",
-                options=["A", "B"], correct_option_index=0, difficulty="easy",
+                course_id=cid,
+                topic_id=10,
+                statement="Q1",
+                options=["A", "B"],
+                correct_option_index=0,
+                difficulty="easy",
             ),
             instructor_id=iid,
             topic_id=10,
@@ -242,8 +269,12 @@ class TestBasisPathScoring:
         q2 = service.create_question(
             course_id=cid,
             payload=QuestionCreate(
-                course_id=cid, topic_id=10, statement="Q2",
-                options=["A", "B"], correct_option_index=0, difficulty="easy",
+                course_id=cid,
+                topic_id=10,
+                statement="Q2",
+                options=["A", "B"],
+                correct_option_index=0,
+                difficulty="easy",
             ),
             instructor_id=iid,
             topic_id=10,
@@ -251,8 +282,12 @@ class TestBasisPathScoring:
         q3 = service.create_question(
             course_id=cid,
             payload=QuestionCreate(
-                course_id=cid, topic_id=20, statement="Q3",
-                options=["A", "B"], correct_option_index=0, difficulty="medium",
+                course_id=cid,
+                topic_id=20,
+                statement="Q3",
+                options=["A", "B"],
+                correct_option_index=0,
+                difficulty="medium",
             ),
             instructor_id=iid,
             topic_id=20,
@@ -260,8 +295,12 @@ class TestBasisPathScoring:
         q4 = service.create_question(
             course_id=cid,
             payload=QuestionCreate(
-                course_id=cid, topic_id=20, statement="Q4",
-                options=["A", "B"], correct_option_index=0, difficulty="medium",
+                course_id=cid,
+                topic_id=20,
+                statement="Q4",
+                options=["A", "B"],
+                correct_option_index=0,
+                difficulty="medium",
             ),
             instructor_id=iid,
             topic_id=20,
@@ -270,7 +309,9 @@ class TestBasisPathScoring:
         quiz = service.create_quiz(
             course_id=cid,
             payload=QuizCreate(
-                course_id=cid, title="Mixed Multi-Topic Quiz", question_ids=[q1.id, q2.id, q3.id, q4.id]
+                course_id=cid,
+                title="Mixed Multi-Topic Quiz",
+                question_ids=[q1.id, q2.id, q3.id, q4.id],
             ),
             instructor_id=iid,
         )
@@ -282,12 +323,14 @@ class TestBasisPathScoring:
         # q3: correct (2/2 in T20)
         # q4: correct
         # Overall: 3 / 4 = 0.75 (75.0%)
-        submission = QuizAttemptSubmitRequest(answers=[
-            AnswerSubmissionItem(question_id=q1.id, selected_option_index=0),
-            AnswerSubmissionItem(question_id=q2.id, selected_option_index=1),
-            AnswerSubmissionItem(question_id=q3.id, selected_option_index=0),
-            AnswerSubmissionItem(question_id=q4.id, selected_option_index=0),
-        ])
+        submission = QuizAttemptSubmitRequest(
+            answers=[
+                AnswerSubmissionItem(question_id=q1.id, selected_option_index=0),
+                AnswerSubmissionItem(question_id=q2.id, selected_option_index=1),
+                AnswerSubmissionItem(question_id=q3.id, selected_option_index=0),
+                AnswerSubmissionItem(question_id=q4.id, selected_option_index=0),
+            ]
+        )
         result = service.submit_quiz_attempt(quiz.id, sid, submission)
 
         assert result.total_questions == 4
@@ -317,8 +360,12 @@ class TestBasisPathScoring:
         q1 = service.create_question(
             course_id=cid,
             payload=QuestionCreate(
-                course_id=cid, topic_id=10, statement="Q1",
-                options=["A", "B"], correct_option_index=0, difficulty="easy",
+                course_id=cid,
+                topic_id=10,
+                statement="Q1",
+                options=["A", "B"],
+                correct_option_index=0,
+                difficulty="easy",
             ),
             instructor_id=iid,
             topic_id=10,
@@ -326,8 +373,12 @@ class TestBasisPathScoring:
         q2 = service.create_question(
             course_id=cid,
             payload=QuestionCreate(
-                course_id=cid, topic_id=10, statement="Q2",
-                options=["A", "B"], correct_option_index=0, difficulty="easy",
+                course_id=cid,
+                topic_id=10,
+                statement="Q2",
+                options=["A", "B"],
+                correct_option_index=0,
+                difficulty="easy",
             ),
             instructor_id=iid,
             topic_id=10,
@@ -335,8 +386,12 @@ class TestBasisPathScoring:
         q3 = service.create_question(
             course_id=cid,
             payload=QuestionCreate(
-                course_id=cid, topic_id=10, statement="Q3",
-                options=["A", "B"], correct_option_index=0, difficulty="easy",
+                course_id=cid,
+                topic_id=10,
+                statement="Q3",
+                options=["A", "B"],
+                correct_option_index=0,
+                difficulty="easy",
             ),
             instructor_id=iid,
             topic_id=10,
@@ -352,10 +407,12 @@ class TestBasisPathScoring:
         service.publish_quiz(quiz.id, is_published=True, instructor_id=iid)
 
         # Student submits answers for only 2 of the 3 questions: q1 correct, q2 incorrect, q3 omitted
-        submission = QuizAttemptSubmitRequest(answers=[
-            AnswerSubmissionItem(question_id=q1.id, selected_option_index=0),
-            AnswerSubmissionItem(question_id=q2.id, selected_option_index=1),
-        ])
+        submission = QuizAttemptSubmitRequest(
+            answers=[
+                AnswerSubmissionItem(question_id=q1.id, selected_option_index=0),
+                AnswerSubmissionItem(question_id=q2.id, selected_option_index=1),
+            ]
+        )
         result = service.submit_quiz_attempt(quiz.id, sid, submission)
 
         assert result.total_questions == 3
@@ -378,26 +435,30 @@ class TestScoringBoundaryAndDefensivePaths:
         q1 = service.create_question(
             course_id=cid,
             payload=QuestionCreate(
-                course_id=cid, topic_id=10, statement="Q1",
-                options=["A", "B"], correct_option_index=0, difficulty="easy",
+                course_id=cid,
+                topic_id=10,
+                statement="Q1",
+                options=["A", "B"],
+                correct_option_index=0,
+                difficulty="easy",
             ),
             instructor_id=iid,
             topic_id=10,
         )
         quiz = service.create_quiz(
             course_id=cid,
-            payload=QuizCreate(
-                course_id=cid, title="Single Question Quiz", question_ids=[q1.id]
-            ),
+            payload=QuizCreate(course_id=cid, title="Single Question Quiz", question_ids=[q1.id]),
             instructor_id=iid,
         )
         service.publish_quiz(quiz.id, is_published=True, instructor_id=iid)
 
         # Submitting q1 twice
-        submission = QuizAttemptSubmitRequest(answers=[
-            AnswerSubmissionItem(question_id=q1.id, selected_option_index=0),
-            AnswerSubmissionItem(question_id=q1.id, selected_option_index=0),
-        ])
+        submission = QuizAttemptSubmitRequest(
+            answers=[
+                AnswerSubmissionItem(question_id=q1.id, selected_option_index=0),
+                AnswerSubmissionItem(question_id=q1.id, selected_option_index=0),
+            ]
+        )
 
         with pytest.raises(HTTPException) as exc_info:
             service.submit_quiz_attempt(quiz.id, sid, submission)
@@ -414,8 +475,12 @@ class TestScoringBoundaryAndDefensivePaths:
         q1 = service.create_question(
             course_id=cid,
             payload=QuestionCreate(
-                course_id=cid, topic_id=10, statement="Q1",
-                options=["A", "B"], correct_option_index=0, difficulty="easy",
+                course_id=cid,
+                topic_id=10,
+                statement="Q1",
+                options=["A", "B"],
+                correct_option_index=0,
+                difficulty="easy",
             ),
             instructor_id=iid,
             topic_id=10,
@@ -423,8 +488,12 @@ class TestScoringBoundaryAndDefensivePaths:
         q_foreign = service.create_question(
             course_id=cid,
             payload=QuestionCreate(
-                course_id=cid, topic_id=10, statement="Foreign Q",
-                options=["A", "B"], correct_option_index=0, difficulty="easy",
+                course_id=cid,
+                topic_id=10,
+                statement="Foreign Q",
+                options=["A", "B"],
+                correct_option_index=0,
+                difficulty="easy",
             ),
             instructor_id=iid,
             topic_id=10,
@@ -432,16 +501,16 @@ class TestScoringBoundaryAndDefensivePaths:
 
         quiz = service.create_quiz(
             course_id=cid,
-            payload=QuizCreate(
-                course_id=cid, title="Strict Membership Quiz", question_ids=[q1.id]
-            ),
+            payload=QuizCreate(course_id=cid, title="Strict Membership Quiz", question_ids=[q1.id]),
             instructor_id=iid,
         )
         service.publish_quiz(quiz.id, is_published=True, instructor_id=iid)
 
-        submission = QuizAttemptSubmitRequest(answers=[
-            AnswerSubmissionItem(question_id=q_foreign.id, selected_option_index=0),
-        ])
+        submission = QuizAttemptSubmitRequest(
+            answers=[
+                AnswerSubmissionItem(question_id=q_foreign.id, selected_option_index=0),
+            ]
+        )
 
         with pytest.raises(HTTPException) as exc_info:
             service.submit_quiz_attempt(quiz.id, sid, submission)
@@ -458,25 +527,29 @@ class TestScoringBoundaryAndDefensivePaths:
         q1 = service.create_question(
             course_id=cid,
             payload=QuestionCreate(
-                course_id=cid, topic_id=10, statement="Q1",
-                options=["A", "B"], correct_option_index=0, difficulty="easy",
+                course_id=cid,
+                topic_id=10,
+                statement="Q1",
+                options=["A", "B"],
+                correct_option_index=0,
+                difficulty="easy",
             ),
             instructor_id=iid,
             topic_id=10,
         )
         quiz = service.create_quiz(
             course_id=cid,
-            payload=QuizCreate(
-                course_id=cid, title="Option Bounds Quiz", question_ids=[q1.id]
-            ),
+            payload=QuizCreate(course_id=cid, title="Option Bounds Quiz", question_ids=[q1.id]),
             instructor_id=iid,
         )
         service.publish_quiz(quiz.id, is_published=True, instructor_id=iid)
 
         # Index 5 on a 2-option question
-        submission = QuizAttemptSubmitRequest(answers=[
-            AnswerSubmissionItem(question_id=q1.id, selected_option_index=5),
-        ])
+        submission = QuizAttemptSubmitRequest(
+            answers=[
+                AnswerSubmissionItem(question_id=q1.id, selected_option_index=5),
+            ]
+        )
 
         with pytest.raises(HTTPException) as exc_info:
             service.submit_quiz_attempt(quiz.id, sid, submission)
@@ -493,24 +566,28 @@ class TestScoringBoundaryAndDefensivePaths:
         q1 = service.create_question(
             course_id=cid,
             payload=QuestionCreate(
-                course_id=cid, topic_id=10, statement="Q1",
-                options=["A", "B"], correct_option_index=0, difficulty="easy",
+                course_id=cid,
+                topic_id=10,
+                statement="Q1",
+                options=["A", "B"],
+                correct_option_index=0,
+                difficulty="easy",
             ),
             instructor_id=iid,
             topic_id=10,
         )
         quiz = service.create_quiz(
             course_id=cid,
-            payload=QuizCreate(
-                course_id=cid, title="Draft Quiz", question_ids=[q1.id]
-            ),
+            payload=QuizCreate(course_id=cid, title="Draft Quiz", question_ids=[q1.id]),
             instructor_id=iid,
         )
         # Do not publish
 
-        submission = QuizAttemptSubmitRequest(answers=[
-            AnswerSubmissionItem(question_id=q1.id, selected_option_index=0),
-        ])
+        submission = QuizAttemptSubmitRequest(
+            answers=[
+                AnswerSubmissionItem(question_id=q1.id, selected_option_index=0),
+            ]
+        )
 
         with pytest.raises(HTTPException) as exc_info:
             service.submit_quiz_attempt(quiz.id, sid, submission)
@@ -522,9 +599,11 @@ class TestScoringBoundaryAndDefensivePaths:
         service: QuizService = scoring_env["service"]
         sid = scoring_env["student_id"]
 
-        submission = QuizAttemptSubmitRequest(answers=[
-            AnswerSubmissionItem(question_id=1, selected_option_index=0),
-        ])
+        submission = QuizAttemptSubmitRequest(
+            answers=[
+                AnswerSubmissionItem(question_id=1, selected_option_index=0),
+            ]
+        )
 
         with pytest.raises(HTTPException) as exc_info:
             service.submit_quiz_attempt(9999, sid, submission)
@@ -540,24 +619,28 @@ class TestScoringBoundaryAndDefensivePaths:
         q1 = service.create_question(
             course_id=cid,
             payload=QuestionCreate(
-                course_id=cid, topic_id=10, statement="Q1",
-                options=["A", "B"], correct_option_index=0, difficulty="easy",
+                course_id=cid,
+                topic_id=10,
+                statement="Q1",
+                options=["A", "B"],
+                correct_option_index=0,
+                difficulty="easy",
             ),
             instructor_id=iid,
             topic_id=10,
         )
         quiz = service.create_quiz(
             course_id=cid,
-            payload=QuizCreate(
-                course_id=cid, title="Enrolled Only Quiz", question_ids=[q1.id]
-            ),
+            payload=QuizCreate(course_id=cid, title="Enrolled Only Quiz", question_ids=[q1.id]),
             instructor_id=iid,
         )
         service.publish_quiz(quiz.id, is_published=True, instructor_id=iid)
 
-        submission = QuizAttemptSubmitRequest(answers=[
-            AnswerSubmissionItem(question_id=q1.id, selected_option_index=0),
-        ])
+        submission = QuizAttemptSubmitRequest(
+            answers=[
+                AnswerSubmissionItem(question_id=q1.id, selected_option_index=0),
+            ]
+        )
 
         with pytest.raises(HTTPException) as exc_info:
             service.submit_quiz_attempt(quiz.id, unenrolled_sid, submission)
@@ -574,27 +657,34 @@ class TestScoringBoundaryAndDefensivePaths:
         q1 = service.create_question(
             course_id=cid,
             payload=QuestionCreate(
-                course_id=cid, topic_id=10, statement="Q1",
-                options=["A", "B"], correct_option_index=0, difficulty="easy",
+                course_id=cid,
+                topic_id=10,
+                statement="Q1",
+                options=["A", "B"],
+                correct_option_index=0,
+                difficulty="easy",
             ),
             instructor_id=iid,
             topic_id=10,
         )
         quiz = service.create_quiz(
             course_id=cid,
-            payload=QuizCreate(
-                course_id=cid, title="Rollback Quiz", question_ids=[q1.id]
-            ),
+            payload=QuizCreate(course_id=cid, title="Rollback Quiz", question_ids=[q1.id]),
             instructor_id=iid,
         )
         service.publish_quiz(quiz.id, is_published=True, instructor_id=iid)
 
-        submission = QuizAttemptSubmitRequest(answers=[
-            AnswerSubmissionItem(question_id=q1.id, selected_option_index=0),
-        ])
+        submission = QuizAttemptSubmitRequest(
+            answers=[
+                AnswerSubmissionItem(question_id=q1.id, selected_option_index=0),
+            ]
+        )
 
         # Patch Session.commit inside submit_quiz_attempt to raise an exception
-        with patch("sqlalchemy.orm.Session.commit", side_effect=RuntimeError("Simulated Disk/Commit Failure")):
+        with patch(
+            "sqlalchemy.orm.Session.commit",
+            side_effect=RuntimeError("Simulated Disk/Commit Failure"),
+        ):
             with pytest.raises(HTTPException) as exc_info:
                 service.submit_quiz_attempt(quiz.id, sid, submission)
             assert exc_info.value.status_code == 500
@@ -604,7 +694,9 @@ class TestScoringBoundaryAndDefensivePaths:
         with session_factory() as session:
             attempts = session.query(AttemptModel).filter_by(quiz_id=quiz.id).all()
             answers = session.query(AttemptAnswerModel).filter_by(question_id=q1.id).all()
-            adaptive_responses = session.query(StudentTopicResponseModel).filter_by(student_id=sid).all()
+            adaptive_responses = (
+                session.query(StudentTopicResponseModel).filter_by(student_id=sid).all()
+            )
 
             assert len(attempts) == 0
             assert len(answers) == 0

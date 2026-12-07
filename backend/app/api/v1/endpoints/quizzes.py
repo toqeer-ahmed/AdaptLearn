@@ -12,11 +12,12 @@ Requirements Traceability:
 - NFR-06: Student privacy protection on attempt results.
 - NFR-14: Standardized, defensive JSON responses.
 """
+
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, status
 
-from app.core.auth import CurrentUser, get_current_user, require_instructor, require_student
+from app.core.auth import CurrentUser, get_current_user, require_role
 from app.schemas.quiz import (
     AttemptResultResponse,
     PracticeQuizRequest,
@@ -38,6 +39,7 @@ router = APIRouter()
 # Question Bank Endpoints (FR-08, FR-09)
 # =============================================================================
 
+
 @router.post(
     "/courses/{course_id}/questions",
     response_model=QuestionResponse,
@@ -48,9 +50,9 @@ router = APIRouter()
 def create_question(
     course_id: int,
     payload: QuestionCreate,
+    current_user: Annotated[CurrentUser, Depends(require_role(["instructor"]))],
+    service: Annotated[QuizService, Depends(get_quiz_service)],
     topic_id: Annotated[int | None, Query(description="Associated topic ID")] = None,
-    current_user: CurrentUser = Depends(require_instructor),
-    service: QuizService = Depends(get_quiz_service),
 ) -> QuestionResponse:
     """Create a new multiple-choice question in the course question bank (FR-08)."""
     return service.create_question(
@@ -70,8 +72,8 @@ def create_question(
 def update_question(
     question_id: int,
     payload: QuestionUpdate,
-    current_user: CurrentUser = Depends(require_instructor),
-    service: QuizService = Depends(get_quiz_service),
+    current_user: Annotated[CurrentUser, Depends(require_role(["instructor"]))],
+    service: Annotated[QuizService, Depends(get_quiz_service)],
 ) -> QuestionResponse:
     """Update question statement, options, difficulty, or active status (FR-08)."""
     return service.update_question(
@@ -88,8 +90,8 @@ def update_question(
 )
 def delete_question(
     question_id: int,
-    current_user: CurrentUser = Depends(require_instructor),
-    service: QuizService = Depends(get_quiz_service),
+    current_user: Annotated[CurrentUser, Depends(require_role(["instructor"]))],
+    service: Annotated[QuizService, Depends(get_quiz_service)],
 ) -> dict:
     """Delete a question or soft-delete it if historical attempt answers exist (FR-09)."""
     return service.delete_question(
@@ -106,8 +108,8 @@ def delete_question(
 )
 def get_question(
     question_id: int,
-    current_user: CurrentUser = Depends(require_instructor),
-    service: QuizService = Depends(get_quiz_service),
+    current_user: Annotated[CurrentUser, Depends(require_role(["instructor"]))],
+    service: Annotated[QuizService, Depends(get_quiz_service)],
 ) -> QuestionResponse:
     """Retrieve question with correct answer and explanation (Instructor only)."""
     return service.get_question(
@@ -125,9 +127,9 @@ def get_question(
 )
 def list_course_questions(
     course_id: int,
+    current_user: Annotated[CurrentUser, Depends(require_role(["instructor"]))],
+    service: Annotated[QuizService, Depends(get_quiz_service)],
     topic_id: Annotated[int | None, Query(description="Filter by topic ID")] = None,
-    current_user: CurrentUser = Depends(require_instructor),
-    service: QuizService = Depends(get_quiz_service),
 ) -> list[QuestionResponse]:
     """List all questions authored for a course (FR-08)."""
     return service.list_course_questions(
@@ -141,6 +143,7 @@ def list_course_questions(
 # Quiz Management & Taking Endpoints (FR-10, FR-11, FR-12)
 # =============================================================================
 
+
 @router.post(
     "/courses/{course_id}/quizzes",
     response_model=QuizResponse,
@@ -151,8 +154,8 @@ def list_course_questions(
 def create_quiz(
     course_id: int,
     payload: QuizCreate,
-    current_user: CurrentUser = Depends(require_instructor),
-    service: QuizService = Depends(get_quiz_service),
+    current_user: Annotated[CurrentUser, Depends(require_role(["instructor"]))],
+    service: Annotated[QuizService, Depends(get_quiz_service)],
 ) -> QuizResponse:
     """Create a new quiz from the question bank (FR-10)."""
     return service.create_quiz(
@@ -170,9 +173,9 @@ def create_quiz(
 )
 def publish_quiz(
     quiz_id: int,
+    current_user: Annotated[CurrentUser, Depends(require_role(["instructor"]))],
+    service: Annotated[QuizService, Depends(get_quiz_service)],
     is_published: Annotated[bool, Query(description="Publication status")] = True,
-    current_user: CurrentUser = Depends(require_instructor),
-    service: QuizService = Depends(get_quiz_service),
 ) -> QuizResponse:
     """Publish or unpublish a quiz for student attempts (FR-10)."""
     return service.publish_quiz(
@@ -190,8 +193,8 @@ def publish_quiz(
 )
 def list_course_quizzes(
     course_id: int,
-    current_user: CurrentUser = Depends(get_current_user),
-    service: QuizService = Depends(get_quiz_service),
+    current_user: Annotated[CurrentUser, Depends(get_current_user)],
+    service: Annotated[QuizService, Depends(get_quiz_service)],
 ) -> list[QuizSummaryResponse]:
     """List quizzes in a course (enrolled students see published only) (FR-10)."""
     return service.list_course_quizzes(
@@ -209,8 +212,8 @@ def list_course_quizzes(
 )
 def get_quiz_for_taking(
     quiz_id: int,
-    current_user: CurrentUser = Depends(get_current_user),
-    service: QuizService = Depends(get_quiz_service),
+    current_user: Annotated[CurrentUser, Depends(get_current_user)],
+    service: Annotated[QuizService, Depends(get_quiz_service)],
 ) -> QuizStudentSafeResponse:
     """Retrieve quiz questions with correct answers stripped for assessment taking (FR-11)."""
     return service.get_quiz_for_taking(
@@ -229,9 +232,9 @@ def get_quiz_for_taking(
 def start_topic_practice_quiz(
     course_id: int,
     topic_id: int,
+    current_user: Annotated[CurrentUser, Depends(require_role(["student"]))],
+    service: Annotated[QuizService, Depends(get_quiz_service)],
     question_count: Annotated[int, Query(ge=1, le=20, description="Desired question count")] = 5,
-    current_user: CurrentUser = Depends(require_student),
-    service: QuizService = Depends(get_quiz_service),
 ) -> QuizStudentSafeResponse:
     """Generate an on-demand dynamic practice quiz assembled from active topic questions (FR-12)."""
     return service.create_practice_quiz(
@@ -245,6 +248,7 @@ def start_topic_practice_quiz(
 # Attempt Submission & Grading Endpoints (FR-13, FR-14)
 # =============================================================================
 
+
 @router.post(
     "/quizzes/{quiz_id}/attempts",
     response_model=AttemptResultResponse,
@@ -255,8 +259,8 @@ def start_topic_practice_quiz(
 def submit_quiz_attempt(
     quiz_id: int,
     payload: QuizAttemptSubmitRequest,
-    current_user: CurrentUser = Depends(require_student),
-    service: QuizService = Depends(get_quiz_service),
+    current_user: Annotated[CurrentUser, Depends(require_role(["student"]))],
+    service: Annotated[QuizService, Depends(get_quiz_service)],
 ) -> AttemptResultResponse:
     """Submit quiz answers with atomic grading and mastery updates (FR-13, NFR-08)."""
     return service.submit_quiz_attempt(
@@ -274,8 +278,8 @@ def submit_quiz_attempt(
 )
 def get_attempt_result(
     attempt_id: int,
-    current_user: CurrentUser = Depends(get_current_user),
-    service: QuizService = Depends(get_quiz_service),
+    current_user: Annotated[CurrentUser, Depends(get_current_user)],
+    service: Annotated[QuizService, Depends(get_quiz_service)],
 ) -> AttemptResultResponse:
     """View detailed attempt results, score breakdown, and explanations (FR-14, NFR-06)."""
     return service.get_attempt_result(

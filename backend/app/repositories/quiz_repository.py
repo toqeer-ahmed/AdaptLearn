@@ -11,6 +11,7 @@ Requirements Traceability:
 - NFR-08: Persistent database transactions and restart survival.
 - NFR-09: Referential integrity and relational constraints.
 """
+
 import json
 from collections.abc import Sequence
 from dataclasses import dataclass, field
@@ -25,6 +26,7 @@ from app.models.quiz import AttemptAnswerModel, QuestionModel, QuizModel, QuizQu
 @dataclass
 class QuestionRecordInput:
     """Input DTO for creating or updating a question entity."""
+
     course_id: int
     topic_id: int
     statement: str
@@ -38,6 +40,7 @@ class QuestionRecordInput:
 @dataclass(frozen=True)
 class QuestionRecord:
     """Read-only domain representation of a persisted question."""
+
     id: int
     course_id: int
     topic_id: int
@@ -53,6 +56,7 @@ class QuestionRecord:
 @dataclass
 class QuizRecordInput:
     """Input DTO for creating a quiz."""
+
     course_id: int
     title: str
     question_ids: Sequence[int] = ()
@@ -65,6 +69,7 @@ class QuizRecordInput:
 @dataclass(frozen=True)
 class QuizRecord:
     """Read-only domain representation of a persisted quiz."""
+
     id: int
     course_id: int
     title: str
@@ -79,6 +84,7 @@ class QuizRecord:
 @dataclass
 class AnswerRecordInput:
     """Input DTO for recording an answer in a quiz attempt."""
+
     attempt_id: int
     question_id: int
     selected_option_index: int
@@ -90,6 +96,7 @@ class AnswerRecordInput:
 @dataclass(frozen=True)
 class AnswerRecord:
     """Read-only domain representation of an attempt answer."""
+
     id: int
     attempt_id: int
     question_id: int
@@ -344,6 +351,7 @@ class QuizRepository:
         session: Session | None = None,
     ) -> list[AnswerRecord]:
         """Persist detailed answers submitted in an attempt (participates in external session)."""
+
         def _execute(s: Session) -> list[AnswerRecord]:
             created_records: list[AnswerRecord] = []
             for item in answers:

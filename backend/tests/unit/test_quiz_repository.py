@@ -10,8 +10,9 @@ Requirements Traceability:
 - NFR-09: Referential integrity and relational constraints.
 - Decision D2 & D3: JSON array options, single correct option index, quiz_questions join table.
 """
+
+import contextlib
 import tempfile
-from contextlib import suppress
 from pathlib import Path
 
 import pytest
@@ -42,7 +43,7 @@ def temp_db():
 
     engine.dispose()
     if db_path.exists():
-        with suppress(PermissionError):
+        with contextlib.suppress(PermissionError):
             db_path.unlink()
 
 
@@ -58,7 +59,12 @@ class TestQuizRepositoryQuestionManagement:
             course_id=1,
             topic_id=10,
             statement="What does boundary value analysis test?",
-            options=["Center values", "Minimum and maximum edges", "Random inputs", "Only negative numbers"],
+            options=[
+                "Center values",
+                "Minimum and maximum edges",
+                "Random inputs",
+                "Only negative numbers",
+            ],
             correct_option_index=1,
             difficulty="Medium",
             explanation="BVA focuses on the boundaries of input domains.",
@@ -66,7 +72,12 @@ class TestQuizRepositoryQuestionManagement:
         created = repo_1.create_question(question_input)
         assert created.id is not None
         assert created.statement == "What does boundary value analysis test?"
-        assert created.options == ["Center values", "Minimum and maximum edges", "Random inputs", "Only negative numbers"]
+        assert created.options == [
+            "Center values",
+            "Minimum and maximum edges",
+            "Random inputs",
+            "Only negative numbers",
+        ]
         assert created.correct_option_index == 1
         assert created.difficulty == "Medium"
         assert created.is_active is True
@@ -81,7 +92,12 @@ class TestQuizRepositoryQuestionManagement:
         assert loaded.course_id == 1
         assert loaded.topic_id == 10
         assert loaded.statement == "What does boundary value analysis test?"
-        assert loaded.options == ["Center values", "Minimum and maximum edges", "Random inputs", "Only negative numbers"]
+        assert loaded.options == [
+            "Center values",
+            "Minimum and maximum edges",
+            "Random inputs",
+            "Only negative numbers",
+        ]
         assert loaded.correct_option_index == 1
         assert loaded.difficulty == "Medium"
         assert loaded.explanation == "BVA focuses on the boundaries of input domains."
@@ -161,16 +177,18 @@ class TestQuizRepositoryQuestionManagement:
         )
 
         # Simulate student attempt answer referencing this question
-        repo.record_attempt_answers([
-            AnswerRecordInput(
-                attempt_id=101,
-                question_id=created.id,
-                selected_option_index=1,
-                is_correct=True,
-                topic_id=4,
-                difficulty_at_attempt="Medium",
-            )
-        ])
+        repo.record_attempt_answers(
+            [
+                AnswerRecordInput(
+                    attempt_id=101,
+                    question_id=created.id,
+                    selected_option_index=1,
+                    is_correct=True,
+                    topic_id=4,
+                    difficulty_at_attempt="Medium",
+                )
+            ]
+        )
 
         # Attempt to delete
         was_soft_deleted = repo.delete_question(created.id)
@@ -187,19 +205,49 @@ class TestQuizRepositoryQuestionManagement:
         repo = QuizRepository(session_factory=session_factory)
 
         q1 = repo.create_question(
-            QuestionRecordInput(course_id=1, topic_id=20, statement="Q1 active", options=["A", "B"], correct_option_index=0, difficulty="Easy")
+            QuestionRecordInput(
+                course_id=1,
+                topic_id=20,
+                statement="Q1 active",
+                options=["A", "B"],
+                correct_option_index=0,
+                difficulty="Easy",
+            )
         )
         q2 = repo.create_question(
-            QuestionRecordInput(course_id=1, topic_id=20, statement="Q2 active", options=["A", "B"], correct_option_index=1, difficulty="Hard")
+            QuestionRecordInput(
+                course_id=1,
+                topic_id=20,
+                statement="Q2 active",
+                options=["A", "B"],
+                correct_option_index=1,
+                difficulty="Hard",
+            )
         )
         q3 = repo.create_question(
-            QuestionRecordInput(course_id=1, topic_id=20, statement="Q3 soft-deleted", options=["A", "B"], correct_option_index=0, difficulty="Medium")
+            QuestionRecordInput(
+                course_id=1,
+                topic_id=20,
+                statement="Q3 soft-deleted",
+                options=["A", "B"],
+                correct_option_index=0,
+                difficulty="Medium",
+            )
         )
 
         # Soft delete q3
-        repo.record_attempt_answers([
-            AnswerRecordInput(attempt_id=201, question_id=q3.id, selected_option_index=0, is_correct=True, topic_id=20, difficulty_at_attempt="Medium")
-        ])
+        repo.record_attempt_answers(
+            [
+                AnswerRecordInput(
+                    attempt_id=201,
+                    question_id=q3.id,
+                    selected_option_index=0,
+                    is_correct=True,
+                    topic_id=20,
+                    difficulty_at_attempt="Medium",
+                )
+            ]
+        )
         repo.delete_question(q3.id)
 
         active = repo.get_active_questions_by_topic(course_id=1, topic_id=20)
@@ -220,10 +268,24 @@ class TestQuizRepositoryQuizManagement:
 
         # Create two questions
         q1 = repo.create_question(
-            QuestionRecordInput(course_id=2, topic_id=1, statement="Q1", options=["A", "B"], correct_option_index=0, difficulty="Easy")
+            QuestionRecordInput(
+                course_id=2,
+                topic_id=1,
+                statement="Q1",
+                options=["A", "B"],
+                correct_option_index=0,
+                difficulty="Easy",
+            )
         )
         q2 = repo.create_question(
-            QuestionRecordInput(course_id=2, topic_id=1, statement="Q2", options=["C", "D"], correct_option_index=1, difficulty="Medium")
+            QuestionRecordInput(
+                course_id=2,
+                topic_id=1,
+                statement="Q2",
+                options=["C", "D"],
+                correct_option_index=1,
+                difficulty="Medium",
+            )
         )
 
         quiz = repo.create_quiz(
@@ -277,8 +339,12 @@ class TestQuizRepositoryQuizManagement:
         session_factory, _ = temp_db
         repo = QuizRepository(session_factory=session_factory)
 
-        repo.create_quiz(QuizRecordInput(course_id=5, title="Draft Quiz", question_ids=[], is_published=False))
-        repo.create_quiz(QuizRecordInput(course_id=5, title="Live Quiz", question_ids=[], is_published=True))
+        repo.create_quiz(
+            QuizRecordInput(course_id=5, title="Draft Quiz", question_ids=[], is_published=False)
+        )
+        repo.create_quiz(
+            QuizRecordInput(course_id=5, title="Live Quiz", question_ids=[], is_published=True)
+        )
 
         all_quizzes = repo.get_course_quizzes(course_id=5, published_only=False)
         assert len(all_quizzes) == 2
@@ -297,10 +363,24 @@ class TestQuizRepositoryAttemptAnswers:
         repo = QuizRepository(session_factory=session_factory)
 
         q1 = repo.create_question(
-            QuestionRecordInput(course_id=1, topic_id=2, statement="Q1", options=["A", "B"], correct_option_index=0, difficulty="Easy")
+            QuestionRecordInput(
+                course_id=1,
+                topic_id=2,
+                statement="Q1",
+                options=["A", "B"],
+                correct_option_index=0,
+                difficulty="Easy",
+            )
         )
         q2 = repo.create_question(
-            QuestionRecordInput(course_id=1, topic_id=3, statement="Q2", options=["X", "Y"], correct_option_index=1, difficulty="Hard")
+            QuestionRecordInput(
+                course_id=1,
+                topic_id=3,
+                statement="Q2",
+                options=["X", "Y"],
+                correct_option_index=1,
+                difficulty="Hard",
+            )
         )
 
         answers_input = [

@@ -10,6 +10,7 @@ Requirements Traceability:
 - FR-25: Descriptive user input error messages without stack trace leakage.
 - Decision D3: Storing options as JSON array with integer correct index.
 """
+
 from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -21,13 +22,18 @@ VALID_DIFFICULTIES: frozenset[str] = frozenset({"Easy", "Medium", "Hard"})
 # Question Schemas (FR-08, FR-09, FR-11)
 # =============================================================================
 
+
 class QuestionCreate(BaseModel):
     """Payload for creating a multiple-choice question in a course topic (FR-08, Decision D3)."""
+
     statement: str = Field(..., description="The non-empty question statement text")
     options: list[str] = Field(..., description="Array of 2 to 5 distinct option strings")
     correct_option_index: int = Field(..., ge=0, description="Zero-based index of correct option")
     difficulty: str = Field(..., description="Difficulty level ('Easy', 'Medium', 'Hard')")
-    explanation: str | None = Field(default=None, description="Pedagogical explanation for feedback")
+    topic_id: int | None = Field(default=None, description="Optional associated topic ID")
+    explanation: str | None = Field(
+        default=None, description="Pedagogical explanation for feedback"
+    )
 
     @field_validator("statement")
     @classmethod
@@ -46,7 +52,9 @@ class QuestionCreate(BaseModel):
         for idx, opt in enumerate(v):
             stripped = opt.strip()
             if not stripped:
-                raise ValueError(f"Option choices cannot be empty or whitespace only (found at index {idx})")
+                raise ValueError(
+                    f"Option choices cannot be empty or whitespace only (found at index {idx})"
+                )
             cleaned.append(stripped)
         return cleaned
 
@@ -72,6 +80,7 @@ class QuestionCreate(BaseModel):
 
 class QuestionUpdate(BaseModel):
     """Payload for updating an existing question (FR-08)."""
+
     statement: str | None = Field(default=None, min_length=1)
     options: list[str] | None = None
     correct_option_index: int | None = Field(default=None, ge=0)
@@ -107,7 +116,9 @@ class QuestionUpdate(BaseModel):
         if v is not None:
             normalized = v.strip().capitalize()
             if normalized not in VALID_DIFFICULTIES:
-                raise ValueError(f"Difficulty must be one of {sorted(VALID_DIFFICULTIES)}, got '{v}'")
+                raise ValueError(
+                    f"Difficulty must be one of {sorted(VALID_DIFFICULTIES)}, got '{v}'"
+                )
             return normalized
         return v
 
@@ -127,6 +138,7 @@ class QuestionUpdate(BaseModel):
 
 class QuestionResponse(BaseModel):
     """Full question details for instructors (including correct answer and explanation)."""
+
     id: int
     course_id: int
     topic_id: int
@@ -143,6 +155,7 @@ class QuestionResponse(BaseModel):
 
 class QuestionStudentSafe(BaseModel):
     """Student-safe question representation (FR-11: strictly strips correct answers and explanations)."""
+
     id: int
     statement: str
     options: list[str]
@@ -154,14 +167,18 @@ class QuestionStudentSafe(BaseModel):
 # Quiz Schemas (FR-10, FR-11, FR-12)
 # =============================================================================
 
+
 class QuizCreate(BaseModel):
     """Payload for instructor creating a quiz (FR-10)."""
+
     title: str = Field(..., min_length=1, max_length=200, description="Quiz title")
     description: str | None = Field(default=None, description="Optional quiz instructions")
     topic_id: int | None = Field(default=None, description="Optional single topic association")
     question_ids: list[int] = Field(default_factory=list, description="Ordered question IDs")
     is_published: bool = Field(default=False, description="Whether quiz is active for students")
-    is_practice: bool = Field(default=False, description="Whether quiz is an on-demand practice quiz")
+    is_practice: bool = Field(
+        default=False, description="Whether quiz is an on-demand practice quiz"
+    )
 
     @field_validator("title")
     @classmethod
@@ -174,6 +191,7 @@ class QuizCreate(BaseModel):
 
 class QuizUpdate(BaseModel):
     """Payload for updating quiz metadata (FR-10)."""
+
     title: str | None = Field(default=None, min_length=1, max_length=200)
     description: str | None = None
     is_published: bool | None = None
@@ -188,11 +206,13 @@ class QuizUpdate(BaseModel):
 
 class QuizAddQuestionsRequest(BaseModel):
     """Payload to append question IDs to a quiz."""
+
     question_ids: list[int] = Field(..., min_length=1, description="Question IDs to add")
 
 
 class QuizSummaryResponse(BaseModel):
     """Brief summary of a quiz for course listings."""
+
     id: int
     course_id: int
     title: str
@@ -208,6 +228,7 @@ class QuizSummaryResponse(BaseModel):
 
 class QuizResponse(BaseModel):
     """Full quiz detail for course instructors including all question answers."""
+
     id: int
     course_id: int
     title: str
@@ -223,6 +244,7 @@ class QuizResponse(BaseModel):
 
 class QuizStudentSafeResponse(BaseModel):
     """Student-safe quiz view for taking assessments (FR-11)."""
+
     id: int
     course_id: int
     title: str
@@ -235,6 +257,7 @@ class QuizStudentSafeResponse(BaseModel):
 
 class PracticeQuizRequest(BaseModel):
     """Payload to generate an on-demand dynamic topic practice quiz (FR-12)."""
+
     topic_id: int = Field(..., description="Topic for which to assemble practice questions")
     question_count: int = Field(default=5, ge=1, le=20, description="Desired question count (1-20)")
 
@@ -243,16 +266,21 @@ class PracticeQuizRequest(BaseModel):
 # Attempt Submission & Grading Schemas (FR-13, FR-14)
 # =============================================================================
 
+
 class AnswerSubmissionItem(BaseModel):
     """Individual question answer in an attempt submission (FR-13)."""
+
     question_id: int = Field(..., description="Target question ID")
     selected_option_index: int = Field(..., ge=0, description="Selected option index (0-based)")
 
 
 class QuizAttemptSubmitRequest(BaseModel):
     """Payload submitted by student to grade and complete a quiz attempt (FR-13)."""
+
     answers: list[AnswerSubmissionItem] = Field(..., description="List of submitted answers")
-    idempotency_key: str | None = Field(default=None, description="Optional key to prevent double submits")
+    idempotency_key: str | None = Field(
+        default=None, description="Optional key to prevent double submits"
+    )
 
     @field_validator("answers")
     @classmethod
@@ -264,14 +292,18 @@ class QuizAttemptSubmitRequest(BaseModel):
 
 class TopicScoreBreakdown(BaseModel):
     """Topic-level performance summary in a graded attempt (FR-14)."""
+
     topic_id: int
-    topic_score: float = Field(..., ge=0.0, le=1.0, description="Proportion correct in topic (0.0 to 1.0)")
+    topic_score: float = Field(
+        ..., ge=0.0, le=1.0, description="Proportion correct in topic (0.0 to 1.0)"
+    )
     correct_count: int = Field(..., ge=0)
     total_questions: int = Field(..., ge=0)
 
 
 class GradedAnswerResponse(BaseModel):
     """Individual question result returned after submission (FR-14)."""
+
     question_id: int
     statement: str
     options: list[str]
@@ -285,6 +317,7 @@ class GradedAnswerResponse(BaseModel):
 
 class AttemptResultResponse(BaseModel):
     """Comprehensive graded attempt result displayed to student and instructor (FR-14)."""
+
     attempt_id: int
     quiz_id: int
     quiz_title: str

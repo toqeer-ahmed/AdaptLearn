@@ -16,6 +16,7 @@ Requirements Traceability:
 - NFR-08: Transactional atomicity (attempt + answers + stats + adaptive updates).
 - NFR-10: Deterministic scoring and calculation.
 """
+
 import logging
 from datetime import datetime, timezone
 from typing import Any
@@ -24,6 +25,7 @@ from fastapi import HTTPException, status
 
 from app.db.session import SessionLocal
 from app.models.adaptive import StudentTopicResponseModel
+from app.models.course import TopicModel
 from app.models.progress import AttemptModel, QuestionStatsModel
 from app.models.quiz import AttemptAnswerModel, QuestionModel
 from app.repositories.adaptive_repository import AdaptiveRepository, get_adaptive_repository
@@ -54,6 +56,7 @@ from app.schemas.quiz import (
     QuizSummaryResponse,
     TopicScoreBreakdown,
 )
+
 
 logger = logging.getLogger(__name__)
 
@@ -87,7 +90,20 @@ class QuizService:
         """Create a question in a course question bank (FR-08, NFR-05)."""
         self._require_course_owner(course_id, instructor_id)
 
-        target_topic_id = topic_id or 1  # Default topic if not specified
+        target_topic_id = getattr(payload, "topic_id", None) or topic_id or 1
+        with self.session_factory() as session:
+            canonical_topics = session.query(TopicModel).filter_by(course_id=course_id).all()
+            if canonical_topics:
+                valid_ids = {t.id for t in canonical_topics if t.is_active}
+                if target_topic_id not in valid_ids:
+                    raise HTTPException(
+                        status_code=status.HTTP_400_BAD_REQUEST,
+                        detail=(
+                            f"Topic ID {target_topic_id} is not a valid active topic for course {course_id}. "
+                            f"Valid topic IDs: {sorted(valid_ids)}"
+                        ),
+                    )
+
         record_input = QuestionRecordInput(
             course_id=course_id,
             topic_id=target_topic_id,
@@ -98,7 +114,6 @@ class QuizService:
             explanation=payload.explanation,
         )
         saved = self.quiz_repo.create_question(record_input)
-        logger.info("Question %s created for course %s (topic=%s, difficulty=%s) by instructor %s", saved.id, course_id, target_topic_id, payload.difficulty, instructor_id)
         return self._to_question_response(saved)
 
     def update_question(
@@ -225,7 +240,9 @@ class QuizService:
             is_practice=payload.is_practice,
         )
         saved = self.quiz_repo.create_quiz(quiz_input)
-        logger.info("Quiz %s ('%s') created for course %s by instructor %s", saved.id, saved.title, course_id, instructor_id)
+        logger.info(
+            "Quiz %s created for course %s by instructor %s", saved.id, course_id, instructor_id
+        )
         return self._to_quiz_response(saved)
 
     def publish_quiz(
@@ -252,7 +269,6 @@ class QuizService:
         updated = self.quiz_repo.set_quiz_published(quiz_id, is_published=is_published)
         if updated is None:
             raise HTTPException(status_code=404, detail="Quiz not found")
-        logger.info("Quiz %s publish status toggled to %s by instructor %s", quiz_id, is_published, instructor_id)
         return self._to_quiz_response(updated)
 
     def get_quiz_for_taking(
@@ -457,7 +473,9 @@ class QuizService:
         topic_scores = [
             TopicScoreBreakdown(
                 topic_id=tid,
-                topic_score=round(counts["correct"] / counts["total"], 4) if counts["total"] > 0 else 0.0,
+                topic_score=round(counts["correct"] / counts["total"], 4)
+                if counts["total"] > 0
+                else 0.0,
                 correct_count=counts["correct"],
                 total_questions=counts["total"],
             )
@@ -502,14 +520,19 @@ class QuizService:
                         .filter_by(course_id=quiz.course_id, question_id=ans.question_id)
                         .first()
                     )
+                    normalized_diff = ans.difficulty.strip().capitalize()
                     if not stat_row:
+                        topic_row = session.query(TopicModel).filter_by(id=ans.topic_id).first()
+                        topic_display_name = (
+                            topic_row.title if topic_row else f"Topic {ans.topic_id}"
+                        )
                         stat_row = QuestionStatsModel(
                             course_id=quiz.course_id,
                             question_id=ans.question_id,
                             question_text=ans.statement,
                             topic_id=ans.topic_id,
-                            topic_name=f"Topic {ans.topic_id}",
-                            difficulty=ans.difficulty,
+                            topic_name=topic_display_name,
+                            difficulty=normalized_diff,
                             times_answered=1,
                             correct_count=1 if ans.is_correct else 0,
                         )
@@ -524,14 +547,14 @@ class QuizService:
                     resp_row = StudentTopicResponseModel(
                         student_id=student_id,
                         topic_id=ans.topic_id,
-                        difficulty=ans.difficulty,
+                        difficulty=ans.difficulty.strip().capitalize(),
                         is_correct=ans.is_correct,
                     )
                     session.add(resp_row)
 
                 session.commit()
                 logger.info(
-                    "Quiz attempt %s submitted successfully for student %s on quiz %s (score=%.2f%%)",
+                    "Quiz attempt %s submitted for student %s on quiz %s (score=%.2f%%)",
                     assigned_attempt_id,
                     student_id,
                     quiz_id,
@@ -541,7 +564,7 @@ class QuizService:
             except Exception as exc:
                 session.rollback()
                 logger.error(
-                    "Atomic quiz submission transaction failed for student %s on quiz %s: %s",
+                    "Atomic quiz submission failed for student %s on quiz %s: %s",
                     student_id,
                     quiz_id,
                     exc,
@@ -579,7 +602,7 @@ class QuizService:
                 )
 
             # Privacy checks
-            is_student_owner = (role.lower() == "student" and attempt.student_id == user_id)
+            is_student_owner = role.lower() == "student" and attempt.student_id == user_id
             is_instructor_owner = (
                 role.lower() == "instructor"
                 and self.progress_repo.is_course_owner(attempt.course_id, user_id)
@@ -632,7 +655,9 @@ class QuizService:
             topic_scores = [
                 TopicScoreBreakdown(
                     topic_id=tid,
-                    topic_score=round(counts["correct"] / counts["total"], 4) if counts["total"] > 0 else 0.0,
+                    topic_score=round(counts["correct"] / counts["total"], 4)
+                    if counts["total"] > 0
+                    else 0.0,
                     correct_count=counts["correct"],
                     total_questions=counts["total"],
                 )

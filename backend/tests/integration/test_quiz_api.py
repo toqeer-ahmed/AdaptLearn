@@ -10,8 +10,9 @@ Requirements Traceability:
 - NFR-05 & NFR-06: Server-side RBAC and data privacy.
 - NFR-08: Transactional persistence.
 """
+
+import contextlib
 import tempfile
-from contextlib import suppress
 from pathlib import Path
 
 import pytest
@@ -71,7 +72,7 @@ def test_env():
 
     engine.dispose()
     if db_path.exists():
-        with suppress(PermissionError):
+        with contextlib.suppress(PermissionError):
             db_path.unlink()
 
 
@@ -117,7 +118,12 @@ class TestQuizApiQuestionBank:
         # 1. Create
         create_res = client.post(
             "/api/v1/courses/1/questions",
-            json={"statement": "Original", "options": ["A", "B"], "correct_option_index": 0, "difficulty": "Easy"},
+            json={
+                "statement": "Original",
+                "options": ["A", "B"],
+                "correct_option_index": 0,
+                "difficulty": "Easy",
+            },
             headers=headers,
         )
         assert create_res.status_code == 201
@@ -150,12 +156,22 @@ class TestQuizApiTakingAndGrading:
         # Step 1: Instructor creates two questions
         q1_res = client.post(
             "/api/v1/courses/1/questions?topic_id=1",
-            json={"statement": "Q1", "options": ["True", "False"], "correct_option_index": 0, "difficulty": "Easy"},
+            json={
+                "statement": "Q1",
+                "options": ["True", "False"],
+                "correct_option_index": 0,
+                "difficulty": "Easy",
+            },
             headers=inst_headers,
         )
         q2_res = client.post(
             "/api/v1/courses/1/questions?topic_id=2",
-            json={"statement": "Q2", "options": ["Red", "Green", "Blue"], "correct_option_index": 1, "difficulty": "Medium"},
+            json={
+                "statement": "Q2",
+                "options": ["Red", "Green", "Blue"],
+                "correct_option_index": 1,
+                "difficulty": "Medium",
+            },
             headers=inst_headers,
         )
         q1_id = q1_res.json()["id"]
@@ -175,7 +191,9 @@ class TestQuizApiTakingAndGrading:
         assert get_res_1.status_code == 400
 
         # Step 4: Instructor publishes quiz
-        pub_res = client.post(f"/api/v1/quizzes/{quiz_id}/publish?is_published=true", headers=inst_headers)
+        pub_res = client.post(
+            f"/api/v1/quizzes/{quiz_id}/publish?is_published=true", headers=inst_headers
+        )
         assert pub_res.status_code == 200
         assert pub_res.json()["is_published"] is True
 
@@ -195,7 +213,9 @@ class TestQuizApiTakingAndGrading:
                 {"question_id": q2_id, "selected_option_index": 0},
             ]
         }
-        submit_res = client.post(f"/api/v1/quizzes/{quiz_id}/attempts", json=submit_payload, headers=stud_headers)
+        submit_res = client.post(
+            f"/api/v1/quizzes/{quiz_id}/attempts", json=submit_payload, headers=stud_headers
+        )
         assert submit_res.status_code == 201
         result = submit_res.json()
         assert result["score"] == 0.5  # 1 out of 2 correct

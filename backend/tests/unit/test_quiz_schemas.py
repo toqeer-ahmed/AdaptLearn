@@ -9,6 +9,7 @@ Requirements Traceability:
 - FR-25: Descriptive server-side validation error messages.
 - Decision D3: Single correct index in range 0..len(options)-1.
 """
+
 import pytest
 from pydantic import ValidationError
 
@@ -33,7 +34,11 @@ class TestQuestionSchemas:
         """A well-formed question payload passes validation."""
         data = {
             "statement": "What is Equivalence Partitioning?",
-            "options": ["A black-box testing technique", "A white-box metric", "A compiler optimization"],
+            "options": [
+                "A black-box testing technique",
+                "A white-box metric",
+                "A compiler optimization",
+            ],
             "correct_option_index": 0,
             "difficulty": "Medium",
             "explanation": "EP divides inputs into valid and invalid equivalence classes.",
@@ -98,7 +103,9 @@ class TestQuestionSchemas:
                 correct_option_index=-1,
                 difficulty="Easy",
             )
-        assert "Input should be greater than or equal to 0" in str(exc.value) or "correct_option_index" in str(exc.value)
+        assert "Input should be greater than or equal to 0" in str(
+            exc.value
+        ) or "correct_option_index" in str(exc.value)
 
     def test_correct_option_index_equal_to_len_fails_bva(self):
         """Index equal to option count is out of bounds (BVA: len boundary)."""
@@ -226,8 +233,12 @@ class TestQuizSubmissionAndResultSchemas:
             correct_answers=3,
             submitted_at="2026-11-21T12:00:00Z",
             topic_scores=[
-                TopicScoreBreakdown(topic_id=1, topic_score=1.0, correct_count=2, total_questions=2),
-                TopicScoreBreakdown(topic_id=2, topic_score=0.5, correct_count=1, total_questions=2),
+                TopicScoreBreakdown(
+                    topic_id=1, topic_score=1.0, correct_count=2, total_questions=2
+                ),
+                TopicScoreBreakdown(
+                    topic_id=2, topic_score=0.5, correct_count=1, total_questions=2
+                ),
             ],
             answers=[
                 GradedAnswerResponse(
