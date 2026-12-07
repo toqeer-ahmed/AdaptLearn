@@ -165,7 +165,7 @@ CI from 20 November to 7 December: 32 runs, 27 succeeded, 1 failed (fixed by `fb
 | Functions above McCabe 10 | 3 | 2 | 0 | 0 |
 | `get_learning_path` complexity (R4) | 19 | 19 (not yet refactored) | 2 | 10 or less |
 | `submit_quiz_attempt` complexity (R3) | 17 | 17 (not yet refactored) | 1 | 10 or less |
-| `get_current_user` complexity | 16 | 6 | 6 (not re-measured) | 10 or less |
+| `get_current_user` complexity | 16 | 6 | 6 (measured on 2bea4a9) | 10 or less |
 | Routers importing repositories | 3 | 0 | 0 | 0 |
 | Functions above McCabe 5 | 23 | not measured | 22 | n/a |
 

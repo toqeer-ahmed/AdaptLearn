@@ -67,8 +67,8 @@ M1.4 CI: GitHub Actions recorded 32 runs from 20 Nov to 7 Dec 2026. 27 succeeded
 | M2.1 Functions over McCabe 10 | 3 (`get_learning_path` 19, `submit_quiz_attempt` 17, `get_current_user` 16) | 2 (R3 and R4 then open) | 0 | 0 |
 | M2.2 `get_learning_path` complexity (R4) | 19 | 19 (not yet refactored) | 2 | ≤ 10 |
 | M2.2 `submit_quiz_attempt` complexity (R3) | 17 | 17 (not yet refactored) | 1 | ≤ 10 |
-| M2.2 `get_current_user` complexity (R2) | 16 | 6 (largest helper: 4) | 6 (R2 value, not re-measured) | ≤ 10 |
-| M2.2 `setup_exception_handlers` complexity (R5) | 9 | 8 | 8 (R5 value, not re-measured) | ≤ 10 |
+| M2.2 `get_current_user` complexity (R2) | 16 | 6 (largest helper: 4) | 6 (measured on 2bea4a9) | ≤ 10 |
+| M2.2 `setup_exception_handlers` complexity (R5) | 9 | 8 | 8 (measured on 2bea4a9) | ≤ 10 |
 | M2.3 Routers importing repositories | 3 | 0 | 0 | 0 |
 | Functions over McCabe 5 | 23 | not measured | 22 | n/a |
 

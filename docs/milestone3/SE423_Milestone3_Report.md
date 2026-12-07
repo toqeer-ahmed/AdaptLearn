@@ -103,7 +103,7 @@ The CI gate requires at least 60% line coverage across `app/`. The measured valu
 | Integration | `backend/tests/integration/` | HTTP endpoint behaviour, cross-module flows, frontend API contracts |
 | Architecture (AST) | `backend/tests/architecture/test_layers.py` (12 tests) | Engine isolation (NFR-05) and router boundaries (no repository or model imports in `app/api/`) |
 | Concurrency | `backend/tests/integration/test_concurrency.py` (5 tests) | Parallel enrolment, submission and statistics updates (section 4) |
-| Failure injection | `backend/tests/integration/test_failure_injection.py` (6 test functions) | Database and token failure scenarios (section 4). The M3 measurements record seven collected test cases |
+| Failure injection | `backend/tests/integration/test_failure_injection.py` (6 test functions, 7 collected cases because one is parametrized) | Database and token failure scenarios (section 4) |
 | Frontend node tests | `frontend/` (`npm test`) | 4 tests passing |
 
 ### 2.4 Red-green evidence
