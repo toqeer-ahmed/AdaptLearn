@@ -21,7 +21,7 @@
 | Change ID | Reason for Change | Affected Requirement | Affected Module | Impact Analysis | Approval Status (Approved / Rejected / Pending) | Implementation Status (Pending / In Progress / Implemented / Verified) |
 | :--- | :--- | :--- | :---: | :--- | :---: | :---: |
 | **CR-01** | SE423 Rubric Mandate for Creational Design Pattern ($\\ge 1$ creational pattern): Introduce GoF Factory Method pattern for recommendation strategies. | NFR-05, FR-18, DEF-ARCH-001 | M4, Architecture, Core Engine | Refactored AdaptiveService and
-ecommendation_strategy.py to use RecommendationStrategyCreator abstraction. Pure engine isolation preserved. | **Pending Formal Sign-off** *(Adopted by Core Lead)* | **Implemented & Verified** *(18/18 tests passing in 	est_recommendation_strategy.py)* |
+ecommendation_strategy.py to use RecommendationStrategyCreator abstraction. Pure engine isolation preserved. | **Approved** *(team lead sign-off, Toqeer Ahmed, 7 Dec 2026)* | **Implemented & Verified** *(18/18 tests passing in 	est_recommendation_strategy.py)* |
 | **CR-02** | SE423 Concurrency Rubric Requirement: Introduce managed background task worker (ThreadPoolExecutor) for asynchronous instructor report generation. | NFR-08, NFR-14, FR-23 | M5, Infrastructure | Would add POST /courses/{id}/reports, GET /reports/{job_id}, and
 eport_jobs database table. Requires thread-isolated sessions. | **Proposed (Requires Instructor / Team Confirmation)** | **Not Implemented / Unbuilt** *(Halted at approval gate per AGENTS.md Rule 5 & 8)* |
 
@@ -53,7 +53,7 @@ ecommend(...).
 - **Schedule & Effort**: Implemented and verified in 2 hours.
 
 #### Approval & Decision
-- **Approval Status**: **Pending Formal Team Sign-off** *(Adopted and implemented by Core Lead; pending formal sign-off in Milestone 2 evaluation meeting)*
+- **Approval Status**: **Approved**. Signed off by the team lead, Toqeer Ahmed, on 7 Dec 2026 (step 4 of the change control process allows team lead sign-off). It was implemented and verified before sign-off, which is recorded here rather than hidden.
 - **Implementation Status**: **Implemented & Verified**
 - **Verification Evidence**: 18 passing tests in ackend/tests/unit/test_recommendation_strategy.py (	est_creator_abstraction_cannot_be_instantiated, 	est_rule_based_creator_returns_expected_strategy, 	est_creator_recommend_delegates_to_factory_method_product, 	est_polymorphic_subclass_creator, etc.).
 

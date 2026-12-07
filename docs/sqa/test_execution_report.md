@@ -6,7 +6,7 @@
 > **Standard Reference**: IEEE Std 1012 / SE431 SQA Rubric<br>
 > **Execution Date**: 7 December 2026<br>
 > **Tester / Author**: Mustajaab Ul Fida Qadri (M2 quiz owner)<br>
-> **Reviewed By**: Toqeer Ahmed (SQA lead). Review pending.<br>
+> **Reviewed By**: Toqeer Ahmed (SQA lead). Reviewed and approved 7 Dec 2026, including the `fdbdb31` addendum (493 passed).<br>
 > **Tested Commit**: `2bea4a9` (`main` after R3 PR #9 and R4 PR #8, plus removal of the temporary C901 ignores)
 
 ---
@@ -385,6 +385,6 @@ This session was limited to two files. These items need an update by the owners:
 | Role | Name | Status |
 | :--- | :--- | :--- |
 | Tester / author | Mustajaab Ul Fida Qadri (M2 quiz owner) | Prepared 7 Dec 2026 |
-| Reviewer (SQA lead) | Toqeer Ahmed | Review pending |
+| Reviewer (SQA lead) | Toqeer Ahmed | Reviewed and approved 7 Dec 2026 |
 
 Result of this run: 489 tests passed, 0 failed, 0 xfail, 0 skipped on commit `2bea4a9`. Coverage 95% for `app/`, 94.9% for engine and services. Lint and McCabe checks passed.

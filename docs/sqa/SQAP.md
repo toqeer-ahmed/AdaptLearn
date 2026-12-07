@@ -5,7 +5,7 @@
 > **Project**: AdaptLearn, repository https://github.com/toqeer-ahmed/AdaptLearn
 > **Date of evidence**: 7 December 2026
 > **Version**: 1.0 (Milestone 3 submission, 7 Dec 2026). Items marked **Open** are known gaps, disclosed rather than hidden.
-> **Approval**: Pending team review through the pull request that adds this plan. Approval is recorded as PR review approvals, not signatures.
+> **Approval**: Approved by Toqeer Ahmed (team lead and SQA lead) on 7 Dec 2026, for the final build on `main`. No separate GitHub review approvals were recorded, because branch protection does not require them (section 7).
 
 ---
 
@@ -206,7 +206,7 @@ Person-hours were not recorded and are not estimated here. M3 was submitted on 7
 
 ## 6. Additional Considerations
 
-**6.1 Requirements and contract review.** The RTM links requirements to code and tests. Changes go through the change request log (approval, impact analysis, RTM update). Status: CR-01 (Factory Method) is implemented, but its formal sign-off is pending. CR-02 (background report jobs) and decisions D4 and D7 are Proposed.
+**6.1 Requirements and contract review.** The RTM links requirements to code and tests. Changes go through the change request log (approval, impact analysis, RTM update). Status: CR-01 (Factory Method) is implemented, verified, and signed off by the team lead (Toqeer Ahmed, 7 Dec 2026). CR-02 (background report jobs) and decisions D4 and D7 are Proposed.
 
 **6.2 Quality measurement.** See 5.1.4 and 5.2.3.
 
