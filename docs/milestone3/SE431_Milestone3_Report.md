@@ -59,7 +59,7 @@ The M1 report outlined an SQAP in its Section 8, when no code existed. Appendix 
 | Frontend | Oxlint, `npm test`, production build | Met |
 | Architecture | AST tests for engine isolation and router layering | Met (12 tests passed) |
 | Open S1 defects | Zero | Met (FND-35 fixed in M3) |
-| Open S2 defects | Zero | Not met (eight open in the defect log) |
+| Open S2 defects | Zero | Not met (nine open in the defect log, including DEF-M3-002 / CAPA-M3-08) |
 | Load and usability | NFR-01, 02, 12, 13 verified | Not met (not executed) |
 
 Roles follow SQAP 4.1: each module has a reviewer who did not write it. The SQA lead also authors M3 and M5, and this limited independence is disclosed.
@@ -230,7 +230,7 @@ The IDs below are final. Hiba Zulfiqar assigned them in `risk_register.md` in PR
 | RSK-013 | Static typing debt (MyPy 81) | Open (CAPA-M3-07) | Migrate to `Mapped[...]` after M3 |
 | RSK-014 | No branch protection on `main` | Mitigated: required CI checks enabled 7 Dec 2026 (CAPA-M3-09) | Residual: no required review approval; admins not bound |
 | RSK-015 | Internal error detail disclosed | Open (CAPA-M3-08) | Generic message, server-side log |
-| RSK-016 | Stale SQA records | Mitigated: RTM and risk register refreshed in PR #11 | Test execution report and defect log: Mustajaab (Section 6.3) |
+| RSK-016 | Stale SQA records | Mitigated: RTM and risk register refreshed in PR #11; test execution report and defect log in PR #12 | None |
 | RSK-017 | Load and usability unverified | Open | Disclosed (Section 8) |
 
 ---
@@ -297,7 +297,7 @@ Defects are recorded in `docs/sqa/defect_log.md` (IEEE 1044) and closed through 
 - **FND-35** (S1, `/auth/me` returned a profile for a missing user): RED test `b0138ae`, fix `f60c1d4`, test `TestFND35AuthMeMissingUser`.
 - **Failure-injection defect** (plain-text 500 on database lock): strict xfail `32176c1`, fix `c73215d`, CAPA-M3-05.
 
-The defect log still lists DEF-FND-035 as Open with a stale header. The M3 audit is the closure record until Mustajaab Ul Fida Qadri refreshes the log.
+The defect log was refreshed in PR #12 (Mustajaab Ul Fida Qadri). DEF-FND-035 is Closed. The failure-injection defect is logged as DEF-M3-001 (Closed), and CAPA-M3-08 is logged as DEF-M3-002 (Open). The open rows DEF-FND-006 to 012 name planned regression tests that are not written yet.
 
 ### 6.4 Branch protection
 
@@ -336,7 +336,7 @@ R3 and R4 are done. Their evidence is in `docs/sqa/refactoring/R3_submit_quiz_at
 
 - *Why does MyPy show 81 errors?* See Section 5.1 (CAPA-M3-07) and SQAP 6.3.
 - *Why does the McCabe figure differ from the documented one?* See Section 2.3.
-- *Which S1 defects are open?* None. FND-35 is closed in the audit, though the defect log still shows it open.
+- *Which S1 defects are open?* None. FND-35 is closed in both the audit and the defect log.
 - *Is the system production-ready?* No (Section 5.4).
 
 ---
@@ -347,15 +347,13 @@ R3 and R4 are done. Their evidence is in `docs/sqa/refactoring/R3_submit_quiz_at
 - **No load or usability testing.** NFR-01, NFR-02, NFR-12 and NFR-13 are not verified. No harness was built.
 - **SQLite only.** PostgreSQL was not tested (RSK-001).
 - **MyPy 81 errors.** The M2 report claimed zero. The migration to `Mapped[...]` is deferred.
-- **Stale records (resolved).** The RTM and risk register were refreshed in PR #11. The final test execution report is Mustajaab's. This report cites only its totals.
+- **Stale records (resolved).** The RTM and risk register were refreshed in PR #11, and the test execution report and defect log in PR #12.
 - **Coverage gate.** CI enforces 60%. The NFR-17 target is 80%. Measured coverage is 95%.
 - **Branch protection.** Required CI checks are enforced on `main`, but no review approval is required and administrators are not bound.
 - **Limited independence.** The SQA lead authors M3 and M5.
-- **AI assistance.** Recorded in `docs/ai-usage-log.md`. Earlier entries record Google Antigravity (Gemini 3.8 Flash). M3 integration, refactoring R1/R2/R5, SQA documents and these report drafts were also produced with Anthropic Claude (entry 33). Each member must explain the code and tests they are credited with.
+- **AI assistance.** Recorded in `docs/ai-usage-log.md`. Earlier entries record Google Antigravity (Gemini 3.8 Flash). M3 work was also produced with Anthropic Claude: entry 33 covers Toqeer's tasks, and entries 34 and 35 cover the tasks committed under Mustajaab's and Hiba's names. Each member must be able to explain the code and tests they are credited with.
 - **Approval.** The SQAP is pending team review.
 
 ### Open items before final merge
 
-| Item | Owner |
-| :--- | :--- |
-| Defect log refresh (FND-35 status and header) | Mustajaab Ul Fida Qadri |
+None. All owner deliverables were merged (PRs #8 to #12).
