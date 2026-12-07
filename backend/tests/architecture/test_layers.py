@@ -172,3 +172,45 @@ class TestArchitectureScannerReliability:
         assert "fastapi" not in mod_names
         assert "sqlalchemy" not in mod_names
         assert "pydantic" not in mod_names
+
+
+# Path to the web/API router package (Layer 1: may call Services only)
+API_DIR = Path(__file__).resolve().parent.parent.parent / "app" / "api"
+
+# Persistence layers that routers must never import directly (AGENTS.md Rule 2, FND-29)
+ROUTER_PROHIBITED_IMPORT_PREFIXES = frozenset({
+    "app.repositories",
+    "app.models",
+})
+
+
+def find_api_python_files() -> list[Path]:
+    """Discover all Python source files in the web/API router package."""
+    if not API_DIR.exists():
+        return []
+    return sorted(
+        path for path in API_DIR.rglob("*.py") if "__pycache__" not in path.parts
+    )
+
+
+class TestApiLayerBoundaries:
+    """Validate that app/api/ routers depend on Services only (AGENTS.md Rule 2)."""
+
+    def test_api_files_do_not_import_repositories_or_models(self):
+        """No module under app/api may import app.repositories or app.models directly."""
+        violations = []
+        for api_file in find_api_python_files():
+            source = api_file.read_text(encoding="utf-8")
+            for mod_name, lineno in extract_ast_imports(source, filename=api_file.name):
+                for prohibited in ROUTER_PROHIBITED_IMPORT_PREFIXES:
+                    if mod_name == prohibited or mod_name.startswith(f"{prohibited}."):
+                        relative = api_file.relative_to(API_DIR.parent.parent)
+                        violations.append(
+                            f"{relative} line {lineno}: prohibited import '{mod_name}' "
+                            f"(violates rule '{prohibited}')"
+                        )
+
+        assert not violations, (
+            "Router layer violation(s) (AGENTS.md Rule 2, Fagan FND-29): routers may call "
+            "Services only:\n" + "\n".join(f"  - {v}" for v in violations)
+        )
