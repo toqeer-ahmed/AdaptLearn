@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { api } from '../api/client';
 import { useAuth } from '../context/useAuth';
+import { formatScore, summarizeTopics } from '../utils/progressView';
 
 export function StudentDashboard() {
   const { user } = useAuth();
@@ -135,8 +136,8 @@ export function StudentDashboard() {
                 ></div>
               </div>
               <span className="metric-caption">
-                {progress.topics?.filter((t) => t.mastery_level === 'Proficient').length || 0} of{' '}
-                {progress.topics?.length || 0} topics mastered
+                {summarizeTopics(progress).mastered} of{' '}
+                {summarizeTopics(progress).total} topics mastered
               </span>
             </div>
 
@@ -172,7 +173,7 @@ export function StudentDashboard() {
                       <div className="rec-title-row">
                         <h4 className="rec-topic-name">{rec.topic_name}</h4>
                         <span className={`mastery-badge ${getMasteryBadgeClass(rec.mastery_level)}`}>
-                          {rec.mastery_level} ({(rec.mastery_score * 100).toFixed(0)}%)
+                          {rec.mastery_level} ({formatScore(rec.score)})
                         </span>
                       </div>
                       <p className="rec-rationale">
@@ -198,11 +199,10 @@ export function StudentDashboard() {
                     <th>Topic Title</th>
                     <th>Mastery Level</th>
                     <th>Score</th>
-                    <th>Responses Evaluated</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {progress.topics?.map((topic) => (
+                  {summarizeTopics(progress).rows.map((topic) => (
                     <tr key={topic.topic_id}>
                       <td>#{topic.topic_id}</td>
                       <td className="font-semibold">{topic.topic_name}</td>
@@ -211,8 +211,7 @@ export function StudentDashboard() {
                           {topic.mastery_level}
                         </span>
                       </td>
-                      <td>{(topic.mastery_score * 100).toFixed(1)}%</td>
-                      <td>{topic.response_count} responses</td>
+                      <td>{formatScore(topic.score, 1)}</td>
                     </tr>
                   ))}
                 </tbody>
