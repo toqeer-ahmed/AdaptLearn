@@ -1,7 +1,11 @@
+import logging
+
 from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
+
+logger = logging.getLogger(__name__)
 
 
 def setup_exception_handlers(app: FastAPI) -> None:
@@ -9,6 +13,31 @@ def setup_exception_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(StarletteHTTPException)
     async def http_exception_handler(request: Request, exc: StarletteHTTPException):
+        if exc.status_code >= 500:
+            logger.error(
+                "Internal server error (%s) on %s %s: %s",
+                exc.status_code,
+                request.method,
+                request.url.path,
+                exc.detail,
+            )
+        elif exc.status_code in (status.HTTP_401_UNAUTHORIZED, status.HTTP_403_FORBIDDEN):
+            logger.warning(
+                "Security rejection (%s) on %s %s: %s",
+                exc.status_code,
+                request.method,
+                request.url.path,
+                exc.detail,
+            )
+        elif exc.status_code >= 400:
+            logger.info(
+                "Client error (%s) on %s %s: %s",
+                exc.status_code,
+                request.method,
+                request.url.path,
+                exc.detail,
+            )
+
         return JSONResponse(
             status_code=exc.status_code,
             content={
@@ -32,6 +61,13 @@ def setup_exception_handlers(app: FastAPI) -> None:
                 else:
                     item[k] = v
             safe_errors.append(item)
+
+        logger.warning(
+            "Validation failure on %s %s: %d error(s)",
+            request.method,
+            request.url.path,
+            len(safe_errors),
+        )
 
         return JSONResponse(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,

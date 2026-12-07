@@ -120,7 +120,7 @@ def get_current_user(
             raise exc
 
         # Step 3: In development environment, allow structured dev token fallback if enabled
-        if settings.ALLOW_DEV_TOKENS and settings.ENVIRONMENT == "development":
+        if settings.ALLOW_DEV_TOKENS and settings.ENVIRONMENT in ("development", "test", "testing"):
             match = TOKEN_PATTERN.match(auth_str)
             if match:
                 dev_id = int(match.group(1))
@@ -132,7 +132,14 @@ def get_current_user(
                     user_repo.seed_default_users()
                     user = user_repo.get_by_id(dev_id)
 
-                if user is not None and user.role.lower() != dev_role:
+                if user is None:
+                    raise HTTPException(
+                        status_code=status.HTTP_401_UNAUTHORIZED,
+                        detail="Development token references nonexistent user account",
+                        headers={"WWW-Authenticate": "Bearer"},
+                    ) from exc
+
+                if user.role.lower() != dev_role:
                     raise HTTPException(
                         status_code=status.HTTP_401_UNAUTHORIZED,
                         detail="Token role claim does not match user account",
@@ -162,3 +169,8 @@ def require_role(allowed_roles: list[str] | str) -> Callable[[CurrentUser], Curr
         return current_user
 
     return role_checker
+
+
+# Reusable pre-configured role dependencies
+require_instructor = require_role(["instructor"])
+require_student = require_role(["student"])

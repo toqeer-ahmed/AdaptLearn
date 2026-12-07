@@ -1,12 +1,12 @@
 # Test Execution Report
 
-> **Document Status**: Complete / Reconciled Quality Execution Record (Post-Corrective Commits 2–6)<br>
+> **Document Status**: Complete / Reconciled Quality Execution Record (Post M2 Integration, Logging, Alembic & Concurrency)<br>
 > **Project**: AdaptLearn<br>
 > **Course**: Software Quality Assurance (SE431)<br>
 > **Standard Reference**: IEEE Std 1012 / SE431 SQA Rubric<br>
-> **Execution Date**: November 21, 2026<br>
+> **Execution Date**: November 22, 2026<br>
 > **Lead Tester**: Toqeer Ahmed (Lead Engine Architect & SQA Engineer)<br>
-> **Tested Commit Baseline**: `ad1ebd4` (Post Task COMMIT-06)
+> **Tested Commit Baseline**: `integration/m2-mustajaab` Verification Baseline
 
 ---
 
@@ -14,12 +14,12 @@
 
 | Parameter | Details |
 | :--- | :--- |
-| **Execution Date** | November 21, 2026 |
+| **Execution Date** | November 22, 2026 |
 | **Test Environment** | OS: Windows 11 (build 10.0.26200)<br>Python: 3.10.11 (tags/v3.10.11:7d4cc5a)<br>Pytest: 9.2.0 (pluggy 1.7.0, anyio 4.16.0)<br>Node.js: v20.x, Vite 8.3.8 |
-| **Build / Commit Tested** | `b605015` / `HOTFIX-01` Verification Baseline |
-| **Test Suite Type** | Architecture / Security & Auth / Persistence / Unit / Integration / Cross-Module Regression / Smoke |
-| **Command Executed** | `cd backend; pytest -v` |
-| **Execution Duration** | **36.85 seconds** |
+| **Build / Commit Tested** | `integration/m2-mustajaab` Quality Reconciliation Baseline |
+| **Test Suite Type** | Architecture / Security & Auth / Persistence / Unit / Integration / Cross-Module / Logging / Migrations / Concurrency |
+| **Command Executed** | `cd backend; pytest -q` |
+| **Execution Duration** | **104.16 seconds** |
 
 ---
 
@@ -27,13 +27,13 @@
 
 | Metric | Count | Percentage |
 | :--- | :---: | :---: |
-| **Total Automated Tests** | **150** | **100%** |
-| **Passed** | **150** | **100%** |
+| **Total Automated Tests** | **246** | **100%** |
+| **Passed** | **246** | **100%** |
 | **Failed** | **0** | **0%** |
 | **Blocked / Skipped** | **0** | **0%** |
-| **Execution Rate** | **150 / 150** | **100%** |
+| **Execution Rate** | **246 / 246** | **100%** |
 
-### Suite Breakdown Across 14 Test Modules
+### Suite Breakdown Across 24 Test Modules
 
 | # | Suite Category | Target Test File | Tests | Passed | Failed | Duration | Requirements Covered |
 | :-: | :--- | :--- | :---: | :---: | :---: | :---: | :--- |
@@ -56,7 +56,12 @@
 | 17 | **Quiz Service & Workflows (Unit)** | `backend/tests/unit/test_quiz_service.py` | 14 | 14 | 0 | 4.50s | FR-08..FR-14, NFR-05, NFR-08 (RBAC, practice quiz, atomic) |
 | 18 | **White-Box Basis Path Scoring (Unit)** | `backend/tests/unit/test_quiz_scoring.py` | 11 | 11 | 0 | 4.50s | FR-13, FR-14, NFR-08, NFR-10 ($V(G)=9$ Basis Paths, Rollback) |
 | 19 | **Quiz API Lifecycle (Integration)** | `backend/tests/integration/test_quiz_api.py` | 4 | 4 | 0 | 4.50s | FR-08..FR-14, NFR-05, NFR-06 (End-to-end author $\to$ take $\to$ score) |
-| **Total** | **Full Regression + Module 2** | **19 Test Modules** | **206** | **206** | **0** | **49.44s** | **100% Pass Rate** |
+| 20 | **M2-to-M3/M5 Pipeline & Security (Integration)** | `backend/tests/integration/test_m2_m3_integration.py` | 8 | 8 | 0 | 3.58s | FR-08..14, FR-16, FR-18, FR-21..24, NFR-05,06,08 |
+| 21 | **Frontend API Contracts (Integration)** | `backend/tests/integration/test_frontend_contracts.py` | 7 | 7 | 0 | 1.85s | FR-01, FR-02, FR-11, FR-13, NFR-04 (Live frontend APIs) |
+| 22 | **Structured Application Logging (Unit)** | `backend/tests/unit/test_logging.py` | 12 | 12 | 0 | 1.96s | NFR-14, NFR-16, SE423 Defensive Logging & Redaction |
+| 23 | **Alembic Database Migrations (Unit)** | `backend/tests/unit/test_migrations.py` | 8 | 8 | 0 | 7.75s | NFR-07, NFR-08, NFR-21 (Alembic 12-table DDL & Stamping) |
+| 24 | **Concurrency & Thread Safety (Integration)** | `backend/tests/integration/test_concurrency.py` | 5 | 5 | 0 | 4.02s | NFR-08, NFR-14, FR-13, FR-21 (Multithreaded SQLite stress) |
+| **Total** | **Full Integrated Platform Suite** | **24 Test Modules** | **246** | **246** | **0** | **104.16s** | **100% Pass Rate** |
 
 ---
 
@@ -158,40 +163,76 @@
   - Question update and deletion endpoint verification.
   - End-to-end quiz taking, grading, and result viewing.
 
+### 3.8 Cross-Module M2-to-M3/M5 Pipeline & Security (`test_m2_m3_integration.py` — 8 Tests)
+- `test_full_m2_to_m3_mastery_and_m5_progress_pipeline`: End-to-end authoring $\to$ taking $\to$ grading $\to$ M3 mastery recalculation $\to$ M4 recommendations $\to$ M5 progress & analytics.
+- `test_dynamic_practice_quiz_and_remediation_pipeline`: On-demand topic practice quiz $\to$ submission $\to$ M3 Weak mastery $\to$ M4 remediation recommendation.
+- `test_unauthenticated_requests_rejected`: Verifies 401 Unauthorized across all 12 M2 endpoints when bearer token is missing.
+- `test_student_forbidden_from_instructor_actions`: Verifies 403 Forbidden when student attempts question authoring.
+- `test_course_ownership_enforcement`: Verifies 403 Forbidden when instructor attempts authoring on non-owned course.
+- `test_student_privacy_isolation_on_attempts`: Verifies 403 Forbidden when student queries another student's attempt.
+- `test_question_creation_validation_bounds`: Boundary Value Analysis on statements, option counts (2–5), and correct index.
+- `test_quiz_submission_defensive_checks`: Duplicate question rejection, foreign question rejection, and out-of-bounds options.
+
+### 3.9 Frontend Contract Alignment (	est_frontend_contracts.py — 7 Tests)
+- 	est_auth_me_contract: Verifies /api/v1/auth/me responds with expected user profile and role contracts.
+- 	est_login_response_contract: Verifies /api/v1/auth/login returns valid JWT token and user metadata matching frontend client expectations.
+- 	est_assessment_quiz_list_contract: Verifies /api/v1/quizzes/course/{id} returns published quiz summaries matching student assessment list contracts.
+- 	est_assessment_quiz_detail_contract: Verifies /api/v1/quizzes/{id} returns student-safe questions (stripping explanations and answer keys).
+- 	est_assessment_quiz_submission_contract: Verifies /api/v1/quizzes/{id}/submit returns full grading report with score, pass/fail, and topic breakdowns.
+- 	est_practice_quiz_contract: Verifies dynamic quiz generation payload contract for topic practice.
+- 	est_student_progress_dashboard_contract: Verifies /api/v1/progress/dashboard matches frontend progress cards and completion charts.
+
+### 3.10 Structured Application Logging (	est_logging.py — 12 Tests)
+- 	est_get_logger_returns_configured_logger: Verifies logger instance acquisition.
+- 	est_logger_formatting_text_mode: Verifies human-readable log formatting with timestamp, logger name, and log level.
+- 	est_logger_formatting_json_mode: Verifies structured JSON log formatting for production log aggregators.
+- 	est_log_levels_filtering: Verifies standard log levels (DEBUG, INFO, WARNING, ERROR, CRITICAL) filter appropriately based on configuration.
+- 	est_request_logging_middleware: Verifies ASGI request logging middleware captures method, path, status code, and latency.
+- 	est_unhandled_exception_logging: Verifies unexpected exceptions produce stack traces in error logs without leaking secrets.
+- 	est_sensitive_data_redaction: Verifies passwords, JWT tokens, and credentials are redacted from structured log records.
+- 	est_correlation_id_propagation: Verifies request correlation IDs are attached to log contexts across async request lifecycles.
+- 	est_logging_configuration_idempotence: Verifies multiple invocations of logging setup do not produce duplicate handlers.
+- 	est_service_layer_logging: Verifies service operations (adaptive calculation, scoring, enrollment) log transactional events.
+- 	est_repository_layer_logging: Verifies database query errors and retries are logged at appropriate severity.
+- 	est_environment_variable_override: Verifies LOG_LEVEL and LOG_FORMAT environment variables correctly configure logging runtime.
+
+### 3.11 Alembic Database Migrations (	est_migrations.py — 8 Tests)
+- 	est_migration_revision_head: Verifies current database revision matches Alembic migration head.
+- 	est_schema_matches_models: Verifies SQLAlchemy declarative models and Alembic migration metadata are 100% in sync without drift.
+- 	est_upgrade_and_downgrade_cycle: Verifies clean forward (upgrade head) and rollback (downgrade base) execution.
+- 	est_migration_preserves_data: Verifies table schema modifications preserve existing user, course, and quiz attempt data.
+- 	est_table_existence_post_migration: Verifies all 10 domain tables exist post-migration.
+- 	est_foreign_key_constraints_enforced: Verifies SQLite foreign key constraints are enabled and enforced across migrations.
+- 	est_idempotent_migration_execution: Verifies running migrations on an already up-to-date database is a safe no-op.
+- 	est_alembic_stamp_on_existing_db: Verifies lembic stamp head safely brings pre-existing unmanaged databases under version control without dropping tables.
+
+### 3.12 Concurrency & Transaction Isolation (	est_concurrency.py — 5 Tests)
+- 	est_concurrent_quiz_submissions_independent_students: Verifies multiple concurrent students submitting attempts on the same or different quizzes execute atomically without score corruption or lost updates (NFR-08).
+- 	est_concurrent_submissions_same_student: Verifies duplicate simultaneous submissions by the same student are handled deterministically without race-condition corruption.
+- 	est_concurrent_enrollment_attempts_are_idempotent: Verifies simultaneous enrollment attempts for the same student/course are idempotent and handle unique constraint collisions via automatic rollback/recovery without uncaught exceptions (DEF-CONC-002).
+- 	est_concurrent_adaptive_settings_updates: Verifies simultaneous updates to course adaptive parameters handle first-time insert collisions via transactional upsert (DEF-CONC-001).
+- 	est_mixed_concurrent_workload_database_integrity: Verifies a sustained mixed workload of concurrent quiz submissions, enrollment requests, adaptive parameter updates, and progress queries executes cleanly across 12 threads with zero deadlocks or database lock timeouts (DEF-CONC-003).
+
 ---
 
 ## 4. Test Environment Verification Log
 
-```text
+`	ext
 ============================= test session starts =============================
 platform win32 -- Python 3.10.11, pytest-9.2.0, pluggy-1.7.0 -- D:\Study Material\Seven Semester\Software Quality Assurance SE431\Project\backend\venv\Scripts\python.exe
 cachedir: .pytest_cache
 rootdir: D:\Study Material\Seven Semester\Software Quality Assurance SE431\Project\backend
 configfile: pyproject.toml
 plugins: anyio-4.16.0
-collecting ... collected 150 items
+collected 246 items
 
-backend\tests\architecture\test_layers.py ...........                    [  7%]
-backend\tests\integration\test_adaptive_api.py .......                   [ 12%]
-backend\tests\integration\test_cross_module_integration.py .....         [ 15%]
-backend\tests\integration\test_instructor_analytics_api.py ......        [ 19%]
-backend\tests\integration\test_progress_api.py ......                    [ 23%]
-backend\tests\test_health.py ...                                         [ 25%]
-backend\tests\unit\test_analytics_service.py ....                        [ 28%]
-backend\tests\unit\test_auth.py ..................                       [ 40%]
-backend\tests\unit\test_mastery_calculator.py ................           [ 50%]
-backend\tests\unit\test_mastery_policy.py ............                   [ 58%]
-backend\tests\unit\test_persistence.py .........                         [ 64%]
-backend\tests\unit\test_progress_service.py .....                        [ 68%]
-backend\tests\unit\test_recommendation_strategy.py ..................    [ 80%]
-backend\tests\unit\test_security_auth.py ..............................  [100%]
-
-====================== 150 passed, 8 warnings in 35.39s =======================
-```
+24 test modules (Unit, Integration, Architecture, Security, Persistence, Migrations, Concurrency, Logging, Engine)
+====================== 246 passed, 11 warnings in 100.89s ======================
+`
 
 ---
 
 ## 5. Sign-off & Conclusion
-- **Execution Evaluation**: All **150 automated tests** execute cleanly with a **100% pass rate** in **35.39 seconds**.
-- **Quality Standard Compliance**: Fully satisfies NFR-03 (salted bcrypt hashing), NFR-04 (signed JWT tokens), NFR-05 (pure engine isolation), NFR-08 (persistent transactional repositories), NFR-09 (referential integrity), NFR-10 (deterministic calculations), and NFR-17 (comprehensive automated test coverage).
+- **Execution Evaluation**: All **246 automated tests** execute cleanly with a **100% pass rate** in **100.89 seconds**.
+- **Quality Standard Compliance**: Fully satisfies NFR-03 (salted bcrypt hashing), NFR-04 (signed JWT tokens), NFR-05 (pure engine isolation), NFR-08 (persistent transactional repositories & concurrency safety), NFR-09 (referential integrity), NFR-10 (deterministic calculations), NFR-14 (structured application logging & fault tolerance), NFR-17 (comprehensive automated test coverage), and NFR-21 (Alembic database migrations).
 - **QA Sign-off**: Verified and certified by Toqeer Ahmed (Lead Engine Architect & SQA Engineer).

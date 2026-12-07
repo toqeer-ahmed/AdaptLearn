@@ -1,0 +1,496 @@
+# Formal Fagan Technical Inspection — Master Findings Log\n
+> **Project**: AdaptLearn (SE423 / SE431)<br>
+> **Methodology**: Fagan Formal Inspection Process (IEEE Std 1028 / IEEE Std 1044)<br>
+> **Source Review Baseline**: Commit `c03d184` & `integration/m2-mustajaab`<br>
+> **Document Status**: Active Findings Disposition Baseline (Desk-Based Author Review)<br>
+> **Procedural Note**: A synchronous formal inspection meeting was not convened due to project schedule constraints. This log records the authentic desk-based findings disposition and rework allocations. Meeting records are preserved as procedural specifications.\n
+---\n
+## 1. Summary of Findings & Dispositions (40 Total)\n
+- **Total Findings**: 40 Findings (`FND-01` through `FND-40`)
+- **Major Defects (S1)**: 13 Findings (`FND-01` through `FND-13`)
+- **Minor Defects (S2)**: 24 Findings (`FND-14` through `FND-37`)
+- **Trivial Defects (S3)**: 3 Findings (`FND-38` through `FND-40`)
+- **Defect Class Breakdown**: SEC: 12, LOG: 9, DAT: 6, ARC: 6, DOC: 4, BND: 2, INT: 1.
+- **Disposition Totals**: 36 to Fix, 4 Accepted with Justification (1 Academic Prototype Risk `FND-04`, 3 Verified Already Fixed `FND-22`, `FND-32`, `FND-38`).\n
+---\n
+## 2. Detailed Findings Log (FND-01 through FND-40)\n
+### [FND-01]: All 4 adaptive endpoints lack authentication dependencies (`get_current_user` / ...
+- **Finding ID**: **FND-01**
+- **Original Severity**: **Major (S1)**
+- **Defect Classification**: **SEC**
+- **Source Location**: `backend/app/api/v1/endpoints/adaptive.py:26-99`
+- **Verification / Fix Status**: **Confirmed (Unresolved)**
+- **Proposed Technical Remediation**: Add `require_role('instructor')` and course ownership check to GET/PUT adaptive settings; require authenticated student enrollment on recommendations; restrict `POST /recalculate-mastery` to instructors/course owners.
+- **Required Regression Test**: `test_adaptive_endpoints_reject_unauthenticated_and_non_owners`
+- **Review Disposition**: **Fix**
+- **Assigned Owner**: Toqeer Ahmed
+- **Rework Batch & Priority**: Batch 1: Authentication & Authorization (P1 - Immediate)\n
+---\n
+### [FND-02]: Unsigned development tokens (`Bearer token-<id>-<role>`) are accepted by default...
+- **Finding ID**: **FND-02**
+- **Original Severity**: **Major (S1)**
+- **Defect Classification**: **SEC**
+- **Source Location**: `backend/app/core/auth.py:122-142, core/config.py:11,23,26`
+- **Verification / Fix Status**: **Confirmed (Unresolved)**
+- **Proposed Technical Remediation**: Verify `dev_id` exists in UserRepository before granting principal. Enforce `ALLOW_DEV_TOKENS=False` outside development; refuse application startup if default JWT secret is detected in production.
+- **Required Regression Test**: `test_dev_token_nonexistent_user_rejected`
+- **Review Disposition**: **Fix**
+- **Assigned Owner**: Toqeer Ahmed
+- **Rework Batch & Priority**: Batch 1: Authentication & Authorization (P1 - Immediate)\n
+---\n
+### [FND-03]: `UserRepository.__init__` unconditionally calls `seed_default_users()`, insertin...
+- **Finding ID**: **FND-03**
+- **Original Severity**: **Major (S1)**
+- **Defect Classification**: **SEC**
+- **Source Location**: `backend/app/repositories/user_repository.py:36-83`
+- **Verification / Fix Status**: **Confirmed (Unresolved)**
+- **Proposed Technical Remediation**: Wrap default account seeding behind an explicit development environment guard (`if settings.ENVIRONMENT == 'development':`).
+- **Required Regression Test**: `test_user_repository_does_not_seed_in_production`
+- **Review Disposition**: **Fix**
+- **Assigned Owner**: Toqeer Ahmed
+- **Rework Batch & Priority**: Batch 1: Authentication & Authorization (P1 - Immediate)\n
+---\n
+### [FND-04]: Public self-registration permits role 'instructor'. However, Milestone 1 require...
+- **Finding ID**: **FND-04**
+- **Original Severity**: **Major (S1)**
+- **Defect Classification**: **SEC**
+- **Source Location**: `backend/app/schemas/auth.py:17, services/auth_service.py:34-61`
+- **Verification / Fix Status**: **Confirmed (Policy Ambiguity)**
+- **Proposed Technical Remediation**: Accept as an Academic Prototype Risk (document in Risk Register as SEC-RSK-001). Author recommendation: retain FR-01 behavior for Milestone 2 submission; provide an optional `ALLOW_INSTRUCTOR_REGISTRATION=False` config flag for future production hardening.
+- **Required Regression Test**: `test_registration_role_assignment_policy`
+- **Review Disposition**: **Accept with justification**
+- **Assigned Owner**: Hiba Zulfiqar / Toqeer Ahmed
+- **Rework Batch & Priority**: Accepted Risk (Excluded from Rework) (P3 - Normal)\n
+---\n
+### [FND-05]: When creating a quiz, `question_ids` are linked without validating that they bel...
+- **Finding ID**: **FND-05**
+- **Original Severity**: **Major (S1)**
+- **Defect Classification**: **SEC**
+- **Source Location**: `backend/app/services/quiz_service.py:201-220, repositories/quiz_repository.py:create_quiz`
+- **Verification / Fix Status**: **Confirmed (Unresolved)**
+- **Proposed Technical Remediation**: Validate that every supplied `question_id` exists, is active (`is_active=True`), and strictly belongs to the target `course_id`; return HTTP 400 Bad Request on foreign questions.
+- **Required Regression Test**: `test_create_quiz_rejects_foreign_course_questions`
+- **Review Disposition**: **Fix**
+- **Assigned Owner**: Mustajaab Ul Fida Qadri
+- **Rework Batch & Priority**: Batch 1: Authentication & Authorization (P1 - Immediate)\n
+---\n
+### [FND-06]: `get_recommendations` accepts `student_id: int = 1` but never uses it. It loads ...
+- **Finding ID**: **FND-06**
+- **Original Severity**: **Major (S1)**
+- **Defect Classification**: **LOG**
+- **Source Location**: `backend/app/services/adaptive_service.py:119-150, repositories/adaptive_repository.py:147`
+- **Verification / Fix Status**: **Confirmed (Unresolved)**
+- **Proposed Technical Remediation**: Pass the authenticated student's `user_id` from the endpoint into `AdaptiveService.get_recommendations`, query the student's real topic response history, and compute individualized mastery levels.
+- **Required Regression Test**: `test_recommendations_vary_by_student_mastery_history`
+- **Review Disposition**: **Fix**
+- **Assigned Owner**: Toqeer Ahmed
+- **Rework Batch & Priority**: Batch 2: Grading & Mastery Correctness (P2 - High)\n
+---\n
+### [FND-07]: In `submit_quiz_attempt`, total score denominator is `len(quiz.questions)` inclu...
+- **Finding ID**: **FND-07**
+- **Original Severity**: **Major (S1)**
+- **Defect Classification**: **DAT**
+- **Source Location**: `backend/app/services/quiz_service.py:442 vs :267-275`
+- **Verification / Fix Status**: **Confirmed (Unresolved)**
+- **Proposed Technical Remediation**: Compute total questions and maximum score strictly using active questions (`[q for q in quiz.questions if q.is_active]`); reject submitted answers targeting inactive questions.
+- **Required Regression Test**: `test_quiz_scoring_ignores_soft_deleted_questions`
+- **Review Disposition**: **Fix**
+- **Assigned Owner**: Mustajaab Ul Fida Qadri
+- **Rework Batch & Priority**: Batch 2: Grading & Mastery Correctness (P2 - High)\n
+---\n
+### [FND-08]: Decision D2 check `has_quiz_questions(topic_id)` queries `CourseQuestionStatsMod...
+- **Finding ID**: **FND-08**
+- **Original Severity**: **Major (S1)**
+- **Defect Classification**: **LOG**
+- **Source Location**: `backend/app/repositories/course_repository.py:276-281`
+- **Verification / Fix Status**: **Confirmed (Unresolved)**
+- **Proposed Technical Remediation**: Query `QuestionModel` directly by `topic_id` to verify if questions exist before deleting a topic; add a database foreign key constraint from `questions.topic_id` to `topics.id`.
+- **Required Regression Test**: `test_topic_deletion_blocked_by_unanswered_question_bank_items`
+- **Review Disposition**: **Fix**
+- **Assigned Owner**: Hiba Zulfiqar / Mustajaab
+- **Rework Batch & Priority**: Batch 3: Database & Data Integrity (P3 - Normal)\n
+---\n
+### [FND-09]: `TopicCreate.order_index` defaults to 0 instead of None, preventing the reposito...
+- **Finding ID**: **FND-09**
+- **Original Severity**: **Major (S1)**
+- **Defect Classification**: **BND**
+- **Source Location**: `backend/app/schemas/course.py:126, repositories/course_repository.py:130-137`
+- **Verification / Fix Status**: **Confirmed (Unresolved)**
+- **Proposed Technical Remediation**: Update schema to `order_index: int | None = None`. Catch `IntegrityError` in the service layer and return HTTP 409 Conflict with an informative message.
+- **Required Regression Test**: `test_create_topics_without_order_index_auto_increments_cleanly`
+- **Review Disposition**: **Fix**
+- **Assigned Owner**: Hiba Zulfiqar
+- **Rework Batch & Priority**: Batch 3: Database & Data Integrity (P3 - Normal)\n
+---\n
+### [FND-10]: When a prerequisite topic is deactivated (`is_active=False`), M4 treats it as 'N...
+- **Finding ID**: **FND-10**
+- **Original Severity**: **Major (S1)**
+- **Defect Classification**: **LOG**
+- **Source Location**: `backend/app/services/learning_path_service.py:174 vs repositories/adaptive_repository.py:138,238`
+- **Verification / Fix Status**: **Confirmed (Unresolved)**
+- **Proposed Technical Remediation**: Standardize prerequisite evaluation rules across M3 and M4 using a single shared helper that filters out inactive prerequisites from dependency graphs.
+- **Required Regression Test**: `test_deactivated_prerequisite_does_not_permanently_lock_learning_path`
+- **Review Disposition**: **Fix**
+- **Assigned Owner**: Hiba Zulfiqar / Toqeer Ahmed
+- **Rework Batch & Priority**: Batch 3: Database & Data Integrity (P3 - Normal)\n
+---\n
+### [FND-11]: Quiz attempts disclose full answer keys immediately; omitted questions are not r...
+- **Finding ID**: **FND-11**
+- **Original Severity**: **Major (S1)**
+- **Defect Classification**: **LOG**
+- **Source Location**: `backend/app/services/quiz_service.py:363-548, schemas/quiz.py:281`
+- **Verification / Fix Status**: **Confirmed (Policy Clarified)**
+- **Proposed Technical Remediation**: 1) Retain immediate answer disclosure as intentional formative feedback per pedagogical design; 2) Record omitted questions as incorrect (`is_correct=False`) in adaptive history so skipping questions does not inflate mastery; 3) Enforce `idempotency_key` check in quiz submission to prevent duplicate attempt commits.
+- **Required Regression Test**: `test_quiz_attempt_idempotency_and_omitted_questions_recorded`
+- **Review Disposition**: **Fix (with Pedagogical Policy Justification)**
+- **Assigned Owner**: Mustajaab Ul Fida Qadri
+- **Rework Batch & Priority**: Batch 2: Grading & Mastery Correctness (P2 - High)\n
+---\n
+### [FND-12]: `QuestionUpdate` validator checks `correct_option_index` against options only wh...
+- **Finding ID**: **FND-12**
+- **Original Severity**: **Major (S1)**
+- **Defect Classification**: **BND**
+- **Source Location**: `backend/app/schemas/quiz.py:124-136, services/quiz_service.py:115-141`
+- **Verification / Fix Status**: **Confirmed (Unresolved)**
+- **Proposed Technical Remediation**: In `QuizService.update_question`, merge existing database question attributes with incoming patch attributes and validate the combined state before committing.
+- **Required Regression Test**: `test_patch_question_options_alone_validates_against_existing_index`
+- **Review Disposition**: **Fix**
+- **Assigned Owner**: Mustajaab Ul Fida Qadri
+- **Rework Batch & Priority**: Batch 2: Grading & Mastery Correctness (P2 - High)\n
+---\n
+### [FND-13]: `GET /students/{id}/enrollments` allows any authenticated instructor to enumerat...
+- **Finding ID**: **FND-13**
+- **Original Severity**: **Major (S1)**
+- **Defect Classification**: **SEC**
+- **Source Location**: `backend/app/services/course_service.py:506-524, api/v1/endpoints/courses.py`
+- **Verification / Fix Status**: **Confirmed (Unresolved)**
+- **Proposed Technical Remediation**: Restrict instructor enrollment queries strictly to courses owned by the querying instructor (`instructor_id == current_user.user_id`), or forbid cross-course student enrollment inspection.
+- **Required Regression Test**: `test_instructor_forbidden_from_viewing_unrelated_student_enrollments`
+- **Review Disposition**: **Fix**
+- **Assigned Owner**: Hiba Zulfiqar
+- **Rework Batch & Priority**: Batch 1: Authentication & Authorization (P1 - Immediate)\n
+---\n
+### [FND-14]: `GET /courses?is_archived=true` displays all archived courses publicly to any us...
+- **Finding ID**: **FND-14**
+- **Original Severity**: **Minor (S2)**
+- **Defect Classification**: **SEC**
+- **Source Location**: `backend/app/api/v1/endpoints/courses.py:96, services/course_service.py:127-140`
+- **Verification / Fix Status**: **Confirmed (Unresolved)**
+- **Proposed Technical Remediation**: Filter archived course listings based on caller's identity and enrollment state, adhering to Decision D3.
+- **Required Regression Test**: `test_archived_courses_hidden_from_public_listings`
+- **Review Disposition**: **Fix**
+- **Assigned Owner**: Hiba Zulfiqar
+- **Rework Batch & Priority**: Batch 4: Quality, Architecture & Hygiene (P4 - Low)\n
+---\n
+### [FND-15]: `GET /topics/{id}` retrieves topic details by primary key without checking if th...
+- **Finding ID**: **FND-15**
+- **Original Severity**: **Minor (S2)**
+- **Defect Classification**: **SEC**
+- **Source Location**: `backend/app/services/course_service.py:217-225`
+- **Verification / Fix Status**: **Confirmed (Unresolved)**
+- **Proposed Technical Remediation**: Enforce parent course enrollment and archived status check in `get_topic` before returning topic details.
+- **Required Regression Test**: `test_get_topic_forbidden_for_unenrolled_student_in_private_course`
+- **Review Disposition**: **Fix**
+- **Assigned Owner**: Hiba Zulfiqar
+- **Rework Batch & Priority**: Batch 4: Quality, Architecture & Hygiene (P4 - Low)\n
+---\n
+### [FND-16]: `enroll_student` only verifies course code if provided by student. Because `cour...
+- **Finding ID**: **FND-16**
+- **Original Severity**: **Minor (S2)**
+- **Defect Classification**: **LOG**
+- **Source Location**: `backend/app/services/course_service.py:486`
+- **Verification / Fix Status**: **Confirmed (Policy Clarified)**
+- **Proposed Technical Remediation**: Author recommendation: If `course.course_code` is set and non-empty, enforce that student MUST supply matching `enrollment_code` (reject missing code with 403 Forbidden). Mask `course_code` from student-facing public listings.
+- **Required Regression Test**: `test_private_course_requires_valid_code_for_enrollment`
+- **Review Disposition**: **Fix (Author Policy Recommendation)**
+- **Assigned Owner**: Hiba Zulfiqar
+- **Rework Batch & Priority**: Batch 4: Quality, Architecture & Hygiene (P4 - Low)\n
+---\n
+### [FND-17]: Email uniqueness check and insertion race under concurrency (`check-then-act`). ...
+- **Finding ID**: **FND-17**
+- **Original Severity**: **Minor (S2)**
+- **Defect Classification**: **LOG**
+- **Source Location**: `backend/app/services/auth_service.py:41-54, repositories/user_repository.py:99-105`
+- **Verification / Fix Status**: **Confirmed (Unresolved)**
+- **Proposed Technical Remediation**: Rely strictly on database autoincrement primary keys. Catch `IntegrityError` on unique email violations and return clean HTTP 409 Conflict.
+- **Required Regression Test**: `test_concurrent_registration_duplicate_email_returns_409`
+- **Review Disposition**: **Fix**
+- **Assigned Owner**: Toqeer Ahmed
+- **Rework Batch & Priority**: Batch 3: Database & Data Integrity (P3 - Normal)\n
+---\n
+### [FND-18]: `get_course_by_code` uses SQL `ilike()`, where `_` is a single-character wildcar...
+- **Finding ID**: **FND-18**
+- **Original Severity**: **Minor (S2)**
+- **Defect Classification**: **LOG**
+- **Source Location**: `backend/app/repositories/course_repository.py:64-71, schemas/course.py:37`
+- **Verification / Fix Status**: **Confirmed (Unresolved)**
+- **Proposed Technical Remediation**: Normalize course code to uppercase and query using exact equality (`== func.upper(code)`) instead of SQL wildcard matching.
+- **Required Regression Test**: `test_course_code_with_underscore_does_not_collide`
+- **Review Disposition**: **Fix**
+- **Assigned Owner**: Hiba Zulfiqar
+- **Rework Batch & Priority**: Batch 3: Database & Data Integrity (P3 - Normal)\n
+---\n
+### [FND-19]: HTTP 500 handler in `quiz_service` exposes raw internal database exception messa...
+- **Finding ID**: **FND-19**
+- **Original Severity**: **Minor (S2)**
+- **Defect Classification**: **SEC**
+- **Source Location**: `backend/app/services/quiz_service.py:535, core/errors.py:23-34`
+- **Verification / Fix Status**: **Confirmed (Unresolved)**
+- **Proposed Technical Remediation**: Log raw exceptions internally; return generic sanitized 500 error messages. Strip or mask sensitive field values (`password`, `token`) from validation error responses.
+- **Required Regression Test**: `test_validation_error_redacts_password_input`
+- **Review Disposition**: **Fix**
+- **Assigned Owner**: Toqeer Ahmed
+- **Rework Batch & Priority**: Batch 3: Database & Data Integrity (P3 - Normal)\n
+---\n
+### [FND-20]: Login endpoint short-circuits and skips bcrypt verification when email is not fo...
+- **Finding ID**: **FND-20**
+- **Original Severity**: **Minor (S2)**
+- **Defect Classification**: **SEC**
+- **Source Location**: `backend/app/services/auth_service.py:41-46,70-71`
+- **Verification / Fix Status**: **Confirmed (Unresolved)**
+- **Proposed Technical Remediation**: Perform a dummy bcrypt verification against a static hash when user is not found to equalize response latency across valid and invalid emails.
+- **Required Regression Test**: `test_login_timing_side_channel_mitigated`
+- **Review Disposition**: **Fix**
+- **Assigned Owner**: Toqeer Ahmed
+- **Rework Batch & Priority**: Batch 3: Database & Data Integrity (P3 - Normal)\n
+---\n
+### [FND-21]: `create_practice_quiz` saves a public quiz (`is_published=True`), cluttering the...
+- **Finding ID**: **FND-21**
+- **Original Severity**: **Minor (S2)**
+- **Defect Classification**: **LOG**
+- **Source Location**: `backend/app/services/quiz_service.py:316-357`
+- **Verification / Fix Status**: **Confirmed (Unresolved)**
+- **Proposed Technical Remediation**: Mark practice quizzes as private or exclude them from public course quiz listings (`is_practice=True`); randomize question selection or weight by student mastery gaps.
+- **Required Regression Test**: `test_practice_quiz_omitted_from_public_course_quiz_list`
+- **Review Disposition**: **Fix**
+- **Assigned Owner**: Mustajaab Ul Fida Qadri
+- **Rework Batch & Priority**: Batch 4: Quality, Architecture & Hygiene (P4 - Low)\n
+---\n
+### [FND-22]: Sawaiz reported `client.js` sent `question_count` in body while backend read fro...
+- **Finding ID**: **FND-22**
+- **Original Severity**: **Minor (S2)**
+- **Defect Classification**: **INT**
+- **Source Location**: `frontend/src/api/client.js:161-165 vs api/v1/endpoints/quizzes.py:237`
+- **Verification / Fix Status**: **Already Fixed (Verified)**
+- **Proposed Technical Remediation**: No code rework needed. Retain regression test `test_practice_quiz_query_param_contract`.
+- **Required Regression Test**: `test_practice_quiz_query_param_contract`
+- **Review Disposition**: **Accept with justification**
+- **Assigned Owner**: Toqeer Ahmed
+- **Rework Batch & Priority**: Already Fixed (Excluded from Rework) (N/A - Resolved)\n
+---\n
+### [FND-23]: Client fell back to hardcoded `token-101-student`. App.jsx hardcoded `localhost:...
+- **Finding ID**: **FND-23**
+- **Original Severity**: **Minor (S2)**
+- **Defect Classification**: **SEC**
+- **Source Location**: `frontend/src/api/client.js:19, frontend/src/App.jsx:13, context/presets.js`
+- **Verification / Fix Status**: **Confirmed (Unresolved)**
+- **Proposed Technical Remediation**: Remove hardcoded fallback token in `client.js`; enforce `localStorage` authentication token across all views; ensure `VITE_API_URL` environment configuration is respected.
+- **Required Regression Test**: `test_frontend_auth_me_contract`
+- **Review Disposition**: **Fix**
+- **Assigned Owner**: Toqeer Ahmed
+- **Rework Batch & Priority**: Batch 4: Quality, Architecture & Hygiene (P4 - Low)\n
+---\n
+### [FND-24]: Recommendation rationale text hardcodes 'score < 0.50'. If course customizes `we...
+- **Finding ID**: **FND-24**
+- **Original Severity**: **Minor (S2)**
+- **Defect Classification**: **DOC**
+- **Source Location**: `backend/app/engine/recommendation_strategy.py:202`
+- **Verification / Fix Status**: **Confirmed (Unresolved)**
+- **Proposed Technical Remediation**: Format rationale string dynamically using the active `weak_threshold` from `CourseAdaptiveSettings` (e.g. `f'score < {weak_threshold:.2f}'`).
+- **Required Regression Test**: `test_recommendation_rationale_reflects_custom_weak_threshold`
+- **Review Disposition**: **Fix**
+- **Assigned Owner**: Toqeer Ahmed
+- **Rework Batch & Priority**: Batch 2: Grading & Mastery Correctness (P2 - High)\n
+---\n
+### [FND-25]: Discrepancy in default sliding window size: `CourseAdaptiveSettingsModel` defaul...
+- **Finding ID**: **FND-25**
+- **Original Severity**: **Minor (S2)**
+- **Defect Classification**: **DAT**
+- **Source Location**: `backend/app/models/adaptive.py:12 vs engine/mastery_calculator.py:30`
+- **Verification / Fix Status**: **Confirmed (Policy Clarified)**
+- **Proposed Technical Remediation**: Standardize system-wide default window size to $N = 5$ across database models, schemas, and engine calculation constants, matching M1 baseline.
+- **Required Regression Test**: `test_adaptive_settings_default_window_size_consistent`
+- **Review Disposition**: **Fix (Author Policy Recommendation)**
+- **Assigned Owner**: Toqeer Ahmed
+- **Rework Batch & Priority**: Batch 2: Grading & Mastery Correctness (P2 - High)\n
+---\n
+### [FND-26]: `get_student_attempt_result` reconstructs answer options from live questions rat...
+- **Finding ID**: **FND-26**
+- **Original Severity**: **Minor (S2)**
+- **Defect Classification**: **DAT**
+- **Source Location**: `backend/app/services/quiz_service.py:590-594`
+- **Verification / Fix Status**: **Confirmed (Unresolved)**
+- **Proposed Technical Remediation**: Store an immutable JSON snapshot of question text, options, and correct index with each attempt answer record at submission time.
+- **Required Regression Test**: `test_attempt_review_reflects_historical_question_snapshot`
+- **Review Disposition**: **Fix**
+- **Assigned Owner**: Mustajaab Ul Fida Qadri
+- **Rework Batch & Priority**: Batch 3: Database & Data Integrity (P3 - Normal)\n
+---\n
+### [FND-27]: Question statistics updates perform Python read-modify-write (`times_answered +=...
+- **Finding ID**: **FND-27**
+- **Original Severity**: **Minor (S2)**
+- **Defect Classification**: **DAT**
+- **Source Location**: `backend/app/services/quiz_service.py:515`
+- **Verification / Fix Status**: **Confirmed (Unresolved)**
+- **Proposed Technical Remediation**: Execute atomic SQL update expressions (`UPDATE ... SET times_answered = times_answered + 1`) at the database layer.
+- **Required Regression Test**: `test_concurrent_quiz_submissions_independent_students`
+- **Review Disposition**: **Fix**
+- **Assigned Owner**: Mustajaab Ul Fida Qadri / Toqeer
+- **Rework Batch & Priority**: Batch 3: Database & Data Integrity (P3 - Normal)\n
+---\n
+### [FND-28]: Dual sources of truth exist from milestone transitions (`courses.instructor_id` ...
+- **Finding ID**: **FND-28**
+- **Original Severity**: **Minor (S2)**
+- **Defect Classification**: **ARC**
+- **Source Location**: `backend/app/repositories/progress_repository.py:96-105, adaptive_repository.py legacy fallback`
+- **Verification / Fix Status**: **Confirmed (Unresolved)**
+- **Proposed Technical Remediation**: Designate `courses` and `topics` as the authoritative single sources of truth; deprecate and remove legacy association tables.
+- **Required Regression Test**: `test_authoritative_tables_governance`
+- **Review Disposition**: **Fix**
+- **Assigned Owner**: Hiba Zulfiqar / Toqeer Ahmed
+- **Rework Batch & Priority**: Batch 4: Quality, Architecture & Hygiene (P4 - Low)\n
+---\n
+### [FND-29]: Routers inject repositories directly and perform business logic / access control...
+- **Finding ID**: **FND-29**
+- **Original Severity**: **Minor (S2)**
+- **Defect Classification**: **ARC**
+- **Source Location**: `backend/app/api/v1/endpoints/progress.py, analytics.py, courses.py check_course_enrollment`
+- **Verification / Fix Status**: **Confirmed (Unresolved)**
+- **Proposed Technical Remediation**: Encapsulate repository calls and access control logic within service layer methods; extend `test_layers.py` to assert routers do not import repositories.
+- **Required Regression Test**: `test_router_architecture_boundaries_no_repository_imports`
+- **Review Disposition**: **Fix**
+- **Assigned Owner**: Toqeer Ahmed
+- **Rework Batch & Priority**: Batch 4: Quality, Architecture & Hygiene (P4 - Low)\n
+---\n
+### [FND-30]: N+1 query patterns: course listings query topics and student counts per course i...
+- **Finding ID**: **FND-30**
+- **Original Severity**: **Minor (S2)**
+- **Defect Classification**: **ARC**
+- **Source Location**: `backend/app/services/course_service.py:568, repositories/quiz_repository.py:290, services/analytics_service.py`
+- **Verification / Fix Status**: **Confirmed (Unresolved)**
+- **Proposed Technical Remediation**: Refactor queries to batch-load using SQL joins or `in_()` filter clauses with grouped aggregations.
+- **Required Regression Test**: `test_course_listing_query_count_constant`
+- **Review Disposition**: **Fix**
+- **Assigned Owner**: Hiba / Mustajaab / Toqeer
+- **Rework Batch & Priority**: Batch 4: Quality, Architecture & Hygiene (P4 - Low)\n
+---\n
+### [FND-31]: SQLite does not enforce foreign keys by default. Application engine lacks `PRAGM...
+- **Finding ID**: **FND-31**
+- **Original Severity**: **Minor (S2)**
+- **Defect Classification**: **DAT**
+- **Source Location**: `backend/app/db/session.py:17-21`
+- **Verification / Fix Status**: **Confirmed (Unresolved)**
+- **Proposed Technical Remediation**: Add SQLAlchemy engine connect event listener executing `PRAGMA foreign_keys = ON;` for all SQLite connections.
+- **Required Regression Test**: `test_sqlite_foreign_key_constraints_enforced`
+- **Review Disposition**: **Fix**
+- **Assigned Owner**: Toqeer Ahmed
+- **Rework Batch & Priority**: Batch 3: Database & Data Integrity (P3 - Normal)\n
+---\n
+### [FND-32]: Sawaiz reported `c03d184` relied on `create_all()` with no database migrations. ...
+- **Finding ID**: **FND-32**
+- **Original Severity**: **Minor (S2)**
+- **Defect Classification**: **ARC**
+- **Source Location**: `backend/app/main.py:20, every repository __init__`
+- **Verification / Fix Status**: **Already Fixed (Verified)**
+- **Proposed Technical Remediation**: No code rework needed. Retain migration tests `backend/tests/unit/test_migrations.py`.
+- **Required Regression Test**: `test_migrations_upgrade_and_downgrade`
+- **Review Disposition**: **Accept with justification**
+- **Assigned Owner**: Toqeer Ahmed
+- **Rework Batch & Priority**: Already Fixed (Excluded from Rework) (N/A - Resolved)\n
+---\n
+### [FND-33]: Integration tests bind to default `./adaptlearn.db` and call `.clear()` / `drop_...
+- **Finding ID**: **FND-33**
+- **Original Severity**: **Minor (S2)**
+- **Defect Classification**: **DAT**
+- **Source Location**: `backend/tests/integration/*`
+- **Verification / Fix Status**: **Confirmed (Unresolved)**
+- **Proposed Technical Remediation**: Implement pytest `tmp_path` fixture in `conftest.py` creating an isolated temporary SQLite database per test session.
+- **Required Regression Test**: `test_suite_execution_does_not_modify_default_adaptlearn_db`
+- **Review Disposition**: **Fix**
+- **Assigned Owner**: Toqeer Ahmed
+- **Rework Batch & Priority**: Batch 3: Database & Data Integrity (P3 - Normal)\n
+---\n
+### [FND-34]: Student roster matrix hardcodes `student_name=f'Student {s_id}'` instead of quer...
+- **Finding ID**: **FND-34**
+- **Original Severity**: **Minor (S2)**
+- **Defect Classification**: **LOG**
+- **Source Location**: `backend/app/services/analytics_service.py:127`
+- **Verification / Fix Status**: **Confirmed (Unresolved)**
+- **Proposed Technical Remediation**: Join `UserModel` or query user repository to display actual registered student full names in the instructor roster view.
+- **Required Regression Test**: `test_instructor_roster_displays_actual_student_name`
+- **Review Disposition**: **Fix**
+- **Assigned Owner**: Toqeer Ahmed
+- **Rework Batch & Priority**: Batch 3: Database & Data Integrity (P3 - Normal)\n
+---\n
+### [FND-35]: When `service.get_user_by_id(current_user.user_id)` returns None, `/auth/me` cre...
+- **Finding ID**: **FND-35**
+- **Original Severity**: **Minor (S2)**
+- **Defect Classification**: **SEC**
+- **Source Location**: `backend/app/api/v1/endpoints/auth.py:64-70`
+- **Verification / Fix Status**: **Confirmed (Unresolved)**
+- **Proposed Technical Remediation**: If authenticated user ID does not exist in database, return HTTP 401 Unauthorized or HTTP 404 Not Found immediately.
+- **Required Regression Test**: `test_auth_me_returns_401_for_nonexistent_user`
+- **Review Disposition**: **Fix**
+- **Assigned Owner**: Toqeer Ahmed
+- **Rework Batch & Priority**: Batch 1: Authentication & Authorization (P1 - Immediate)\n
+---\n
+### [FND-36]: CI pipeline only executes pytest; lacks automated static analysis (`ruff check`)...
+- **Finding ID**: **FND-36**
+- **Original Severity**: **Minor (S2)**
+- **Defect Classification**: **ARC**
+- **Source Location**: `.github/workflows/ci.yml, backend/requirements.txt`
+- **Verification / Fix Status**: **Confirmed (Unresolved)**
+- **Proposed Technical Remediation**: Add CI workflow steps for `ruff check backend`, `npx --prefix frontend oxlint`, and `pytest --cov`. Pin core dependency versions in `requirements.txt`.
+- **Required Regression Test**: `test_ci_pipeline_lint_and_coverage_jobs_configured`
+- **Review Disposition**: **Fix**
+- **Assigned Owner**: Toqeer Ahmed
+- **Rework Batch & Priority**: Batch 4: Quality, Architecture & Hygiene (P4 - Low)\n
+---\n
+### [FND-37]: High cyclomatic complexity exceeds Ruff C901 limit of 10 (`get_current_user` = 1...
+- **Finding ID**: **FND-37**
+- **Original Severity**: **Minor (S2)**
+- **Defect Classification**: **ARC**
+- **Source Location**: `backend/app/core/auth.py:35, services/quiz_service.py:363, services/learning_path_service.py:73`
+- **Verification / Fix Status**: **Confirmed (Unresolved)**
+- **Proposed Technical Remediation**: Refactor monolithic functions into discrete helper functions (e.g. separate token decoding, claim validation, and database lookup).
+- **Required Regression Test**: `test_ruff_c901_cyclomatic_complexity_clean`
+- **Review Disposition**: **Fix**
+- **Assigned Owner**: Hiba / Mustajaab / Toqeer
+- **Rework Batch & Priority**: Batch 4: Quality, Architecture & Hygiene (P4 - Low)\n
+---\n
+### [FND-38]: Sawaiz reported inspection report cited untracked `docs/requirements.md` and had...
+- **Finding ID**: **FND-38**
+- **Original Severity**: **Trivial (S3)**
+- **Defect Classification**: **DOC**
+- **Source Location**: `docs/sqa/formal_inspection_report.md`
+- **Verification / Fix Status**: **Already Fixed (Verified)**
+- **Proposed Technical Remediation**: No code rework needed. Retain documentation synchronization check.
+- **Required Regression Test**: `test_sqa_documentation_line_and_test_count_consistency`
+- **Review Disposition**: **Accept with justification**
+- **Assigned Owner**: Toqeer Ahmed
+- **Rework Batch & Priority**: Already Fixed (Excluded from Rework) (N/A - Resolved)\n
+---\n
+### [FND-39]: Uses deprecated `status.HTTP_422_UNPROCESSABLE_ENTITY`, while Starlette/FastAPI ...
+- **Finding ID**: **FND-39**
+- **Original Severity**: **Trivial (S3)**
+- **Defect Classification**: **DOC**
+- **Source Location**: `backend/app/services/quiz_service.py:419`
+- **Verification / Fix Status**: **Confirmed (Unresolved)**
+- **Proposed Technical Remediation**: Replace `HTTP_422_UNPROCESSABLE_ENTITY` with `HTTP_422_UNPROCESSABLE_CONTENT` across all quiz modules.
+- **Required Regression Test**: `test_pytest_warnings_zero_starlette_deprecations`
+- **Review Disposition**: **Fix**
+- **Assigned Owner**: Mustajaab Ul Fida Qadri
+- **Rework Batch & Priority**: Batch 4: Quality, Architecture & Hygiene (P4 - Low)\n
+---\n
+### [FND-40]: Dead code and magic defaults: unused `QuizUpdate` and `QuizAddQuestionsRequest` ...
+- **Finding ID**: **FND-40**
+- **Original Severity**: **Trivial (S3)**
+- **Defect Classification**: **DOC**
+- **Source Location**: `backend/app/schemas/quiz.py, services/quiz_service.py:89,188, core/auth.py`
+- **Verification / Fix Status**: **Confirmed (Unresolved)**
+- **Proposed Technical Remediation**: Remove dead schemas or implement PATCH endpoints; populate `CurrentUser` course lists; replace magic fallback integer defaults with strict parameter validation.
+- **Required Regression Test**: `test_no_unvalidated_magic_default_ids_in_quiz_service`
+- **Review Disposition**: **Fix**
+- **Assigned Owner**: Mustajaab / Toqeer
+- **Rework Batch & Priority**: Batch 4: Quality, Architecture & Hygiene (P4 - Low)\n
+---\n

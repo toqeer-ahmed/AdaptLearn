@@ -16,7 +16,7 @@ const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
  * Standard HTTP request wrapper with authorization and error parsing.
  */
 async function request(endpoint, options = {}) {
-  const token = localStorage.getItem('adaptlearn_token') || 'token-101-student';
+  const token = localStorage.getItem('adaptlearn_token');
 
   const headers = {
     'Content-Type': 'application/json',
@@ -35,6 +35,15 @@ async function request(endpoint, options = {}) {
       return null;
     }
 
+    // Handle 401 Unauthorized consistently across the application
+    if (response.status === 401) {
+      localStorage.removeItem('adaptlearn_token');
+      localStorage.removeItem('adaptlearn_user');
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('adaptlearn:auth:unauthorized'));
+      }
+    }
+
     const contentType = response.headers.get('content-type');
     const isJson = contentType && contentType.includes('application/json');
     const data = isJson ? await response.json() : await response.text();
@@ -44,9 +53,13 @@ async function request(endpoint, options = {}) {
       let errorMessage = `HTTP Error ${response.status}`;
       if (data && typeof data === 'object') {
         if (data.detail) {
-          errorMessage = typeof data.detail === 'string'
-            ? data.detail
-            : JSON.stringify(data.detail);
+          if (typeof data.detail === 'string') {
+            errorMessage = data.detail;
+          } else if (Array.isArray(data.detail)) {
+            errorMessage = data.detail.map((d) => d.msg || JSON.stringify(d)).join(', ');
+          } else {
+            errorMessage = JSON.stringify(data.detail);
+          }
         } else if (data.error && data.error.message) {
           errorMessage = data.error.message;
         }
@@ -59,7 +72,7 @@ async function request(endpoint, options = {}) {
 
     return data;
   } catch (err) {
-    if (err.status) {
+    if (err.status !== undefined) {
       throw err;
     }
     // Network or connection failure
@@ -74,6 +87,78 @@ async function request(endpoint, options = {}) {
 export const api = {
   // System Health (REQ-SYS-001)
   getHealth: () => request('/health'),
+
+  // Module 1: Auth & User Management (Hiba) — LIVE
+  login: async (email, password) => {
+    return request('/api/v1/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ email, password }),
+    });
+  },
+
+  register: async (payload) => {
+    return request('/api/v1/auth/register', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  getMe: async () => request('/api/v1/auth/me'),
+
+  // Module 1: Course Management (Hiba) — BLOCKED BY BACKEND PENDING UPSTREAM MERGE
+  getCourses: () => request('/api/v1/courses'),
+  enrollCourse: (courseId, courseCode) =>
+    request(`/api/v1/courses/${courseId}/enroll`, {
+      method: 'POST',
+      body: JSON.stringify({ course_code: courseCode }),
+    }),
+
+  // Module 2: Quiz Management, Question Bank & Attempts (Mustajaab) — LIVE ON BACKEND
+  getQuizzes: (courseId) => request(`/api/v1/courses/${courseId}/quizzes`),
+  getQuiz: (quizId) => request(`/api/v1/quizzes/${quizId}`),
+  createQuestion: (courseId, payload, topicId = null) => {
+    const query = topicId ? `?topic_id=${topicId}` : '';
+    return request(`/api/v1/courses/${courseId}/questions${query}`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+  updateQuestion: (questionId, payload) =>
+    request(`/api/v1/questions/${questionId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+  deleteQuestion: (questionId) =>
+    request(`/api/v1/questions/${questionId}`, {
+      method: 'DELETE',
+    }),
+  getQuestion: (questionId) => request(`/api/v1/questions/${questionId}`),
+  listCourseQuestions: (courseId, topicId = null) => {
+    const query = topicId ? `?topic_id=${topicId}` : '';
+    return request(`/api/v1/courses/${courseId}/questions${query}`);
+  },
+  createQuiz: (courseId, payload) =>
+    request(`/api/v1/courses/${courseId}/quizzes`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  publishQuiz: (quizId, isPublished = true) =>
+    request(`/api/v1/quizzes/${quizId}/publish?is_published=${isPublished}`, {
+      method: 'POST',
+    }),
+  createPracticeQuiz: (courseId, topicId = 1, questionCount = 5) =>
+    request(`/api/v1/courses/${courseId}/topics/${topicId}/practice-quiz?question_count=${questionCount}`, {
+      method: 'POST',
+    }),
+  submitQuizAttempt: (quizId, answers, idempotencyKey = null) =>
+    request(`/api/v1/quizzes/${quizId}/attempts`, {
+      method: 'POST',
+      body: JSON.stringify({
+        answers,
+        ...(idempotencyKey ? { idempotency_key: idempotencyKey } : {}),
+      }),
+    }),
+  getAttemptResult: (attemptId) => request(`/api/v1/attempts/${attemptId}`),
 
   // Module 3: Adaptive Engine (Toqeer) — LIVE
   getAdaptiveSettings: (courseId) =>
@@ -117,56 +202,4 @@ export const api = {
 
   getQuestionStats: (courseId) =>
     request(`/api/v1/courses/${courseId}/analytics/questions`),
-
-  // Module 1: Auth & User Management (Hiba) — BLOCKED BY BACKEND
-  login: async (email, password) => {
-    return request('/api/v1/auth/login', {
-      method: 'POST',
-      body: JSON.stringify({ email, password }),
-    });
-  },
-
-  register: async (payload) => {
-    return request('/api/v1/auth/register', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    });
-  },
-
-  // Module 1: Course Management (Hiba) — BLOCKED BY BACKEND
-  getCourses: () => request('/api/v1/courses'),
-  enrollCourse: (courseId, courseCode) =>
-    request(`/api/v1/courses/${courseId}/enroll`, {
-      method: 'POST',
-      body: JSON.stringify({ course_code: courseCode }),
-    }),
-
-  // Module 2: Quiz Management & Attempts (Mustajaab) — LIVE ON BACKEND
-  getQuizzes: (courseId) => request(`/api/v1/courses/${courseId}/quizzes`),
-  getQuiz: (quizId) => request(`/api/v1/quizzes/${quizId}`),
-  createQuestion: (courseId, payload) =>
-    request(`/api/v1/courses/${courseId}/questions`, {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    }),
-  createQuiz: (courseId, payload) =>
-    request(`/api/v1/courses/${courseId}/quizzes`, {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    }),
-  publishQuiz: (quizId, isPublished = true) =>
-    request(`/api/v1/quizzes/${quizId}/publish?is_published=${isPublished}`, {
-      method: 'POST',
-    }),
-  createPracticeQuiz: (courseId, topicId, questionCount = 5) =>
-    request(`/api/v1/courses/${courseId}/topics/${topicId}/practice-quiz`, {
-      method: 'POST',
-      body: JSON.stringify({ question_count: questionCount }),
-    }),
-  submitQuizAttempt: (quizId, answers) =>
-    request(`/api/v1/quizzes/${quizId}/attempts`, {
-      method: 'POST',
-      body: JSON.stringify({ answers }),
-    }),
-  getAttemptResult: (attemptId) => request(`/api/v1/attempts/${attemptId}`),
 };

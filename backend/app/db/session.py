@@ -17,7 +17,7 @@ from app.db.base import Base
 def get_engine_args(db_url: str) -> dict:
     """Return dialect-appropriate engine arguments."""
     if db_url.startswith("sqlite"):
-        return {"connect_args": {"check_same_thread": False}}
+        return {"connect_args": {"check_same_thread": False, "timeout": 30.0}}
     return {"pool_pre_ping": True}
 
 

@@ -1,10 +1,10 @@
 # Requirements Traceability Matrix (RTM)
 
-> **Document Status**: Active / Reconciled Quality Baseline (Post Commits 2–6)<br>
+> **Document Status**: Active / Reconciled Quality Baseline (Post M2 Integration, Logging, Alembic & Concurrency)<br>
 > **Project**: AdaptLearn<br>
 > **Course**: Software Quality Assurance (SE431)<br>
 > **Source Baseline**: `docs/requirements.md` (Transferred from Official Milestone 1 Report §4.1–§5.2)<br>
-> **Evidence Cutoff**: 150 Automated Backend Tests Executed & Passed (Pytest 9.2.0, Python 3.10.11)
+> **Evidence Cutoff**: 246 Automated Backend Tests Executed & Passed (Pytest 9.2.0, Python 3.10.11)
 
 ---
 
@@ -59,20 +59,20 @@ In accordance with `AGENTS.md` (Zero Fabrication Policy), requirements are marke
 | **NFR-05** | Security / Arch | Server-side access control on all endpoints; pure engine isolation (zero web/ORM imports). | `backend/app/core/auth.py`<br>`backend/app/engine/` | Role check integration tests & AST architecture scanner | **Verified** | `tests/architecture/test_layers.py` (11 tests passed: zero framework imports in `app/engine/`)<br>`tests/integration/test_instructor_analytics_api.py` |
 | **NFR-06** | Privacy | Student results and mastery visible only to that student and course instructor. | `backend/app/api/v1/endpoints/progress.py`<br>`backend/app/services/progress_service.py` | Multi-tenant privacy integration tests | **Verified** | `tests/integration/test_progress_api.py::test_get_progress_forbidden_cross_student_access`<br>`tests/integration/test_progress_api.py::test_student_cannot_view_other_student_attempts` |
 | **NFR-07** | Security | Parameterized queries via ORM against SQL injection; no committed repository secrets. | Repository layer & `.gitignore` | AST import verification & Git history check | **Verified** | Confirmed zero raw SQL string interpolations; `.env` excluded via `.gitignore` |
-| **NFR-08** | Reliability | Atomic transaction for quiz submission, responses, and mastery updates. | `backend/app/services/quiz_service.py`<br>`backend/app/repositories/quiz_repository.py` | SQLAlchemy session transaction tests | **Verified** | `backend/tests/unit/test_quiz_service.py::test_submit_quiz_attempt_scoring_and_atomic_persistence`<br>`backend/tests/unit/test_quiz_scoring.py::test_atomic_transaction_rollback_on_persistence_error` |
+| **NFR-08** | Reliability | Atomic transaction for quiz submission, responses, and mastery updates under serial and concurrent load. | `backend/app/services/quiz_service.py`<br>`backend/app/repositories/quiz_repository.py`<br>`backend/app/repositories/progress_repository.py` | SQLAlchemy session transaction & ThreadPoolExecutor concurrency tests | **Verified** | `backend/tests/unit/test_quiz_service.py::test_submit_quiz_attempt_scoring_and_atomic_persistence`<br>`backend/tests/unit/test_quiz_scoring.py::test_atomic_transaction_rollback_on_persistence_error`<br>`backend/tests/integration/test_concurrency.py` (5 multithreaded concurrency tests passed) |
 | **NFR-09** | Data Integrity | Database schema enforces referential integrity and uniqueness constraints. | `backend/app/models/`<br>`backend/app/db/session.py` | Relational model DDL & constraint tests | **Verified** | `backend/tests/unit/test_persistence.py` (9 tests passed, verifying uniqueness and relational integrity) |
 | **NFR-10** | Reliability | Deterministic mastery and recommendation calculations (no stochastic or non-repeatable logic). | `backend/app/engine/mastery_calculator.py`<br>`backend/app/engine/recommendation_strategy.py` | Algorithmic unit tests with identical inputs | **Verified** | `tests/unit/test_mastery_calculator.py`<br>`tests/unit/test_recommendation_strategy.py::test_tc_18_4_determinism_and_name_tie_breaking` |
 | **NFR-11** | Compliance | Adaptive engine rules documented in repo; zero external AI service dependency. | `backend/app/engine/`<br>`docs/requirements.md`<br>`docs/decisions.md` | Codebase inspection & architecture tests | **Verified** | `tests/architecture/test_layers.py` passes with zero third-party AI or network dependencies |
 | **NFR-12** | Usability | Student can log in, start quiz, and view results without assistance. | Frontend UI | Peer walkthrough evaluation | **Not Verified** | Pending complete frontend implementation |
 | **NFR-13** | Usability | Responsive user interface down to 360px viewport across Chrome, Firefox, Edge. | Frontend UI | Cross-browser viewport tests | **Not Verified** | Pending complete frontend implementation |
-| **NFR-14** | Reliability | Plain language error messages with no internal stack traces exposed. | `backend/app/main.py`<br>FastAPI exception handlers | API integration error response tests | **Partially Verified** | Verified for M3/M5 endpoints (`HTTPException` with clean message payload) |
+| **NFR-14** | Reliability | Plain language error messages with no internal stack traces exposed; structured logging. | `backend/app/core/errors.py`<br>`backend/app/core/logging.py`<br>FastAPI exception handlers | Centralized error handler & logging security tests | **Verified** | `backend/tests/unit/test_logging.py` (12 tests passed: `TestExceptionHandlerLogging`, `TestSensitiveDataRedactionFilter`) |
 | **NFR-15** | Architecture | Clean layered architecture (`Router -> Service -> Repository -> Engine`) and GoF Design Patterns (Strategy, Repository, Factory Method). | `backend/app/` layered packages & `backend/app/engine/recommendation_strategy.py` | AST architecture scanner & Unit tests | **Verified** | `tests/architecture/test_layers.py` (11 tests passed), `tests/unit/test_recommendation_strategy.py` (18 tests passed) |
 | **NFR-16** | Code Quality | Backend passes Ruff linting and formatting with zero errors. | `ruff.toml` / repository config | Static analysis tool execution | **Verified** | Clean Ruff execution across backend modules |
-| **NFR-17** | Testing | Pytest suite achieving >= 80% line coverage of business logic by submission. | `backend/tests/` | Pytest coverage tool (`pytest-cov`) | **Verified** | 82 automated tests passing; 100% coverage on `backend/app/engine/` modules |
+| **NFR-17** | Testing | Pytest suite achieving >= 80% line coverage of business logic by submission. | `backend/tests/` | Pytest coverage tool (`pytest-cov`) | **Verified** | 246 automated tests passing; 100% coverage on `backend/app/engine/` modules |
 | **NFR-18** | CI/CD | GitHub Actions workflow runs linter and full test suite on every pull request. | `.github/workflows/ci.yml` | GitHub Actions execution status | **Verified** | Workflow configured for automated pull request gating |
 | **NFR-19** | Documentation | OpenAPI documentation generated automatically; local setup guide provided. | FastAPI OpenAPI & `README.md` | Interactive documentation (`/docs`) & docs review | **Verified** | Verified interactive OpenAPI UI generated at `/docs` with detailed schema descriptions |
 | **NFR-20** | Config | Environment settings provided via environment variables excluded from Git. | `backend/app/core/config.py` | Pydantic Settings inspection | **Verified** | `Settings` class loads from `.env`; default fallback values configured safely |
-| **NFR-21** | Maintainability | Database structure managed via versioned migration scripts in repository. | `backend/alembic/` | Alembic migration execution | **Not Implemented** | Awaiting initial baseline migration scripts |
+| **NFR-21** | Maintainability | Database structure managed via versioned migration scripts in repository. | `backend/alembic/`<br>`backend/alembic.ini`<br>`backend/alembic/versions/7b925b02d747_initial_schema.py` | Alembic migration automated test suite | **Verified** | `backend/tests/unit/test_migrations.py` (8 automated tests passed: fresh upgrade, ORM schema parity, idempotency, downgrade/reupgrade, safe stamping) |
 
 ---
 
@@ -87,18 +87,16 @@ In accordance with `AGENTS.md` (Zero Fabrication Policy), requirements are marke
 ## 5. Traceability Status Summary
 
 - **Total Requirements Documented**: 47 (25 Functional, 21 Non-Functional, 1 Core System)
-- **Verified Requirements**: 37 (78.7%)
+- **Verified Requirements**: 39 (83.0%)
   - FR: FR-01, FR-02, FR-03, FR-08, FR-09, FR-10, FR-11, FR-12, FR-13, FR-14, FR-15, FR-16, FR-17, FR-18, FR-19, FR-20, FR-21, FR-22, FR-23, FR-24, FR-25 (21 FRs)
-  - NFR: NFR-03, NFR-04, NFR-05, NFR-06, NFR-07, NFR-08, NFR-09, NFR-10, NFR-11, NFR-15, NFR-16, NFR-17, NFR-18, NFR-19, NFR-20 (15 NFRs)
+  - NFR: NFR-03, NFR-04, NFR-05, NFR-06, NFR-07, NFR-08, NFR-09, NFR-10, NFR-11, NFR-14, NFR-15, NFR-16, NFR-17, NFR-18, NFR-19, NFR-20, NFR-21 (17 NFRs)
   - Core: REQ-SYS-001 (1 Core)
 - **Partially Verified Requirements**: 0 (0.0%)
-- **Not Implemented / Pending Modules**: 5 (10.6%)
-  - Module 1 (Hiba): FR-04, FR-05, FR-06, FR-07 (4 requirements)
-  - Database: NFR-21 (1 requirement)
-- **Not Verified (Awaiting Execution/Environment)**: 5 (10.6%)
+- **Not Implemented / Pending Modules**: 4 (8.5%)
+  - Module 1 (Hiba): FR-04, FR-05, FR-06, FR-07 (4 course/topic management requirements awaiting M1 branch merge)
+- **Not Verified (Awaiting Execution/Environment)**: 4 (8.5%)
   - NFR-01, NFR-02 (Load and performance testing harness)
   - NFR-12, NFR-13 (Frontend peer usability and viewport testing)
-  - NFR-14 (Plain error responses across unbuilt teammate modules)
 
 ---
 

@@ -8,6 +8,8 @@ This module coordinates business rules, orchestrates the engine, and maps
 domain results to API schema contracts. It contains ZERO web router or SQL logic.
 """
 
+import logging
+
 from app.engine.mastery_calculator import (
     MasteryCalculator,
     MasteryParameters,
@@ -32,6 +34,8 @@ from app.schemas.adaptive import (
     TopicMasteryItem,
     TopicRecommendationResponse,
 )
+
+logger = logging.getLogger(__name__)
 
 
 class AdaptiveService:
@@ -105,6 +109,13 @@ class AdaptiveService:
         )
 
         saved = self.repository.save_course_settings(course_id, new_params)
+        logger.info(
+            "Updated adaptive parameters for course %s: window=%s, weak=%.2f, proficient=%.2f",
+            course_id,
+            saved.window_size,
+            saved.weak_threshold,
+            saved.proficient_threshold,
+        )
         return AdaptiveSettingsResponse(
             course_id=course_id,
             window_size=saved.window_size,
@@ -155,6 +166,12 @@ class AdaptiveService:
         self, request: AttemptMasteryRecalculateRequest
     ) -> AttemptMasteryRecalculateResponse:
         """Recalculate mastery across all affected topics following a quiz submission (FR-16)."""
+        logger.info(
+            "Recalculating mastery for student %s in course %s (%d new response(s))",
+            request.student_id,
+            request.course_id,
+            len(request.responses),
+        )
         course_params = self.repository.get_course_settings(request.course_id)
         calculator = MasteryCalculator.from_parameters(course_params)
 

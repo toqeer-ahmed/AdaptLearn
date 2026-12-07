@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from sqlalchemy import func
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.core.config import settings
 from app.core.security import hash_password
 from app.db.session import SessionLocal, init_db
 from app.models.user import UserModel
@@ -34,7 +35,8 @@ class UserRepository:
     def __init__(self, session_factory: sessionmaker[Session] | None = None) -> None:
         self.session_factory = session_factory or SessionLocal
         init_db()
-        self.seed_default_users()
+        if settings.ENVIRONMENT.lower() in ("development", "test", "testing"):
+            self.seed_default_users()
 
     def seed_default_users(self) -> None:
         """Seed verified default personas with pre-hashed credentials for development and testing."""
@@ -79,6 +81,32 @@ class UserRepository:
                         is_active=True,
                     )
                 )
+
+            # Test Personas for development and integration test isolation
+            dev_personas = [
+                (5, "Student Five", "student5@student.adaptlearn.edu", "student"),
+                (10, "Student Ten", "student10@student.adaptlearn.edu", "student"),
+                (11, "Student Eleven", "student11@student.adaptlearn.edu", "student"),
+                (20, "Student Twenty", "student20@student.adaptlearn.edu", "student"),
+                (21, "Student Twenty-One", "student21@student.adaptlearn.edu", "student"),
+                (22, "Student Twenty-Two", "student22@student.adaptlearn.edu", "student"),
+                (40, "Student Forty", "student40@student.adaptlearn.edu", "student"),
+                (42, "Student Forty-Two", "student42@student.adaptlearn.edu", "student"),
+                (99, "Instructor Ninety-Nine", "instructor99@instructor.adaptlearn.edu", "instructor"),
+                (102, "Bob Student", "bob102@student.adaptlearn.edu", "student"),
+            ]
+            for p_id, p_name, p_email, p_role in dev_personas:
+                if not session.query(UserModel).filter_by(id=p_id).first():
+                    session.add(
+                        UserModel(
+                            id=p_id,
+                            name=p_name,
+                            email=p_email,
+                            password_hash=default_pwd_hash,
+                            role=p_role,
+                            is_active=True,
+                        )
+                    )
 
             session.commit()
 

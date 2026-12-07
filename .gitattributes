@@ -1,0 +1,10 @@
+# Normalise line endings so Windows (CRLF) and macOS/Linux (LF) checkouts
+# do not produce whole-file diffs and false merge conflicts.
+* text=auto eol=lf
+
+# Binary assets
+*.pdf binary
+*.png binary
+*.jpg binary
+*.ico binary
+*.db binary

@@ -126,6 +126,7 @@ class TestCrossModuleEndToEndPipeline:
         recalc_res = client.post(
             f"/api/v1/courses/{course_id}/recalculate-mastery",
             json=attempt_payload,
+            headers=instructor_headers,
         )
         assert recalc_res.status_code == 200
         recalc_data = recalc_res.json()
@@ -345,7 +346,9 @@ class TestCanonicalCourseTopicCrossModuleIntegration:
         p_repo.set_course_owner(course_id=course_id, instructor_id=instructor_id)
 
         # Step 5: Verify M3 Recommendations (GET /api/v1/courses/{id}/recommendations)
-        rec_res = client.get(f"/api/v1/courses/{course_id}/recommendations")
+        rec_res = client.get(
+            f"/api/v1/courses/{course_id}/recommendations", headers=student_headers
+        )
         assert rec_res.status_code == 200
         rec_data = rec_res.json()
         assert rec_data["course_id"] == course_id

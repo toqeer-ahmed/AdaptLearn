@@ -11,6 +11,7 @@ Requirements Traceability:
 """
 from dataclasses import dataclass
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.db.session import SessionLocal, init_db
@@ -53,6 +54,15 @@ class ProgressRepository:
         self.session_factory = session_factory or SessionLocal
         init_db()
 
+    def seed_default_enrollments(self) -> None:
+        """Seed verified default course ownership and student enrollment for dev/testing."""
+        with self.session_factory() as session:
+            if not session.query(CourseOwnerModel).filter_by(course_id=1).first():
+                session.add(CourseOwnerModel(course_id=1, instructor_id=1))
+            if not session.query(EnrollmentModel).filter_by(student_id=101, course_id=1).first():
+                session.add(EnrollmentModel(student_id=101, course_id=1))
+            session.commit()
+
     def clear(self) -> None:
         """Reset repository state (for test isolation)."""
         with self.session_factory() as session:
@@ -63,13 +73,17 @@ class ProgressRepository:
             session.commit()
 
     def enroll_student(self, student_id: int, course_id: int) -> None:
-        """Record a student's enrollment in a course."""
+        """Record a student's enrollment in a course with concurrent idempotency protection."""
         with self.session_factory() as session:
             existing = session.query(EnrollmentModel).filter_by(student_id=student_id, course_id=course_id).first()
             if not existing:
                 row = EnrollmentModel(student_id=student_id, course_id=course_id)
                 session.add(row)
-                session.commit()
+                try:
+                    session.commit()
+                except IntegrityError:
+                    # Concurrently enrolled by another thread; roll back safely
+                    session.rollback()
 
     def is_student_enrolled(self, student_id: int, course_id: int) -> bool:
         """Verify if a student is enrolled in a specific course."""
@@ -83,7 +97,7 @@ class ProgressRepository:
             return sorted([r[0] for r in rows])
 
     def set_course_owner(self, course_id: int, instructor_id: int) -> None:
-        """Associate an instructor as the owner of a course."""
+        """Associate an instructor as the owner of a course with concurrent upsert protection."""
         with self.session_factory() as session:
             row = session.query(CourseOwnerModel).filter_by(course_id=course_id).first()
             if not row:
@@ -91,7 +105,14 @@ class ProgressRepository:
                 session.add(row)
             else:
                 row.instructor_id = instructor_id
-            session.commit()
+            try:
+                session.commit()
+            except IntegrityError:
+                session.rollback()
+                row = session.query(CourseOwnerModel).filter_by(course_id=course_id).first()
+                if row:
+                    row.instructor_id = instructor_id
+                    session.commit()
 
     def is_course_owner(self, course_id: int, instructor_id: int) -> bool:
         """Check if an instructor is the owner of a course (Decision D7)."""

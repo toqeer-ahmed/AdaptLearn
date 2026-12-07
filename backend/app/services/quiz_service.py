@@ -17,6 +17,7 @@ Requirements Traceability:
 - NFR-10: Deterministic scoring and calculation.
 """
 
+import logging
 from datetime import datetime, timezone
 from typing import Any
 
@@ -55,6 +56,8 @@ from app.schemas.quiz import (
     QuizSummaryResponse,
     TopicScoreBreakdown,
 )
+
+logger = logging.getLogger(__name__)
 
 
 class QuizService:
@@ -207,6 +210,25 @@ class QuizService:
         """Create a quiz with ordered question sequence (FR-10)."""
         self._require_course_owner(course_id, instructor_id)
 
+        # Validate that all question IDs exist, belong to this course, and are active (FND-05)
+        for qid in payload.question_ids:
+            q = self.quiz_repo.get_question_by_id(qid)
+            if q is None:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=f"Question with ID {qid} does not exist",
+                )
+            if q.course_id != course_id:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=f"Question with ID {qid} does not belong to course {course_id}",
+                )
+            if not q.is_active:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=f"Question with ID {qid} is inactive or soft-deleted",
+                )
+
         quiz_input = QuizRecordInput(
             course_id=course_id,
             title=payload.title,
@@ -217,6 +239,9 @@ class QuizService:
             is_practice=payload.is_practice,
         )
         saved = self.quiz_repo.create_quiz(quiz_input)
+        logger.info(
+            "Quiz %s created for course %s by instructor %s", saved.id, course_id, instructor_id
+        )
         return self._to_quiz_response(saved)
 
     def publish_quiz(
@@ -527,9 +552,22 @@ class QuizService:
                     session.add(resp_row)
 
                 session.commit()
+                logger.info(
+                    "Quiz attempt %s submitted for student %s on quiz %s (score=%.2f%%)",
+                    assigned_attempt_id,
+                    student_id,
+                    quiz_id,
+                    overall_score * 100,
+                )
 
             except Exception as exc:
                 session.rollback()
+                logger.error(
+                    "Atomic quiz submission failed for student %s on quiz %s: %s",
+                    student_id,
+                    quiz_id,
+                    exc,
+                )
                 raise HTTPException(
                     status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                     detail=f"Atomic quiz submission transaction failed: {exc!s}",
