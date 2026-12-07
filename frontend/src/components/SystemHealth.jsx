@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { api } from '../api/client';
+import { healthBadge } from '../utils/healthView';
 
 export function SystemHealth() {
   const [health, setHealth] = useState(null);
@@ -68,12 +69,8 @@ export function SystemHealth() {
         <div className="card">
           <div className="card-header">
             <h3 className="card-title">Backend API Health Status</h3>
-            <span
-              className={`badge ${
-                health?.status === 'ok' ? 'badge-success' : error ? 'badge-danger' : 'badge-neutral'
-              }`}
-            >
-              {health?.status === 'ok' ? '● ONLINE' : error ? '● OFFLINE' : 'CHECKING'}
+            <span className={`badge ${healthBadge(health, error).className}`}>
+              {healthBadge(health, error).label}
             </span>
           </div>
 
@@ -114,12 +111,16 @@ export function SystemHealth() {
                 <strong>Module 5 (Progress &amp; Analytics)</strong>: Fully operational (`/progress`, `/attempts`, `/analytics/*`).
               </li>
               <li>
-                <span className="status-dot amber"></span>
-                <strong>Module 1 (User &amp; Course Management)</strong>: Pending backend endpoints by Hiba.
+                <span className="status-dot green"></span>
+                <strong>Module 1 (Course Management)</strong>: Backend operational (`/courses`, `/topics`, prerequisites, enrolment). No frontend screens yet; use Swagger at `/docs`.
+              </li>
+              <li>
+                <span className="status-dot green"></span>
+                <strong>Module 2 (Quiz &amp; Assessment Engine)</strong>: Fully operational (`/questions`, `/quizzes`, `/attempts`).
               </li>
               <li>
                 <span className="status-dot amber"></span>
-                <strong>Module 2 (Quiz &amp; Assessment Engine)</strong>: Pending backend endpoints by Mustajaab.
+                <strong>Module 4 (Learning Paths)</strong>: Backend operational (`/courses/{'{id}'}/learning-path`). No frontend screen yet; use Swagger at `/docs`.
               </li>
             </ul>
           </div>
