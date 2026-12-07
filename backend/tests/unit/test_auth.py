@@ -10,6 +10,7 @@ from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
 from app.core.auth import CurrentUser, get_current_user
+from app.core.security import create_access_token
 from app.main import app
 from app.repositories.adaptive_repository import get_adaptive_repository
 from app.repositories.progress_repository import get_progress_repository
@@ -106,6 +107,23 @@ class TestGetCurrentUserContract:
             get_current_user(authorization=malformed_header)
         assert exc_info.value.status_code == 401
         assert "Invalid authentication token format" in exc_info.value.detail
+
+    def test_signed_jwt_missing_role_claim_rejected(self):
+        """A validly signed JWT without the 'role' claim is rejected with HTTP 401."""
+        token = create_access_token({"sub": "101"})
+        with pytest.raises(HTTPException) as exc_info:
+            get_current_user(authorization=f"Bearer {token}")
+        assert exc_info.value.status_code == 401
+        assert "Invalid authentication token format or claims" in exc_info.value.detail
+        assert exc_info.value.headers == {"WWW-Authenticate": "Bearer"}
+
+    def test_signed_jwt_for_unknown_user_rejected(self):
+        """A validly signed JWT whose 'sub' is not a persisted user is rejected with HTTP 401."""
+        token = create_access_token({"sub": "9999", "role": "student"})
+        with pytest.raises(HTTPException) as exc_info:
+            get_current_user(authorization=f"Bearer {token}")
+        assert exc_info.value.status_code == 401
+        assert "User account not found" in exc_info.value.detail
 
 
 # ---------------------------------------------------------------------------

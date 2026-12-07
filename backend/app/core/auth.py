@@ -32,6 +32,98 @@ class CurrentUser:
 TOKEN_PATTERN = re.compile(r"^Bearer\s+token-(\d+)-(student|instructor)$", re.IGNORECASE)
 
 
+def _unauthorized(detail: str) -> HTTPException:
+    """Build the standard 401 response used by every authentication failure."""
+    return HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail=detail,
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+
+
+def _extract_bearer_token(authorization: str | None) -> tuple[str, str]:
+    """Validate the header shape and return (normalised header, raw token).
+
+    Raises:
+        HTTPException(401): If the header is missing, not a Bearer scheme, or has no token.
+    """
+    if not authorization:
+        raise _unauthorized("Authentication required: missing Authorization header")
+
+    auth_str = authorization.strip()
+    if not auth_str.lower().startswith("bearer "):
+        raise _unauthorized("Invalid authentication token format. Expected Bearer scheme")
+
+    raw_token = auth_str[7:].strip()
+    if not raw_token:
+        raise _unauthorized("Authentication required: empty bearer token")
+
+    return auth_str, raw_token
+
+
+def _ensure_role_matches(user, role: str) -> None:
+    """Reject the request when the token's role claim differs from the stored account role."""
+    if user.role.lower() != role:
+        raise _unauthorized("Token role claim does not match user account")
+
+
+def _load_active_user(user_repo, user_id: int, role: str) -> CurrentUser:
+    """Verify a token's user id and role against the persisted user repository (Requirement 5)."""
+    user = user_repo.get_by_id(user_id)
+    if user is None:
+        raise _unauthorized("User account not found or credentials invalid")
+    _ensure_role_matches(user, role)
+    return CurrentUser(user_id=user.id, role=user.role)
+
+
+def _decode_jwt_user(raw_token: str, user_repo) -> CurrentUser:
+    """Decode a signed JWT (NFR-04) and resolve it to a persisted user.
+
+    Raises:
+        jwt.InvalidTokenError (and subclasses): If the token is not a valid signed JWT.
+        HTTPException(401): If required claims are missing or the user does not match.
+    """
+    payload = decode_access_token(raw_token)
+    user_id_str = payload.get("sub")
+    token_role = payload.get("role")
+
+    if not user_id_str or not token_role:
+        raise _unauthorized("Authentication token missing required claims (sub, role)")
+
+    return _load_active_user(user_repo, int(user_id_str), token_role.lower())
+
+
+def _dev_tokens_enabled() -> bool:
+    """Return True only when legacy dev tokens are allowed in the current environment."""
+    return settings.ALLOW_DEV_TOKENS and settings.ENVIRONMENT in ("development", "test", "testing")
+
+
+def _resolve_dev_token_user(auth_str: str, user_repo) -> CurrentUser | None:
+    """Resolve a legacy 'Bearer token-<id>-<role>' header, or return None if it does not match.
+
+    Raises:
+        HTTPException(401): If the pattern matches but the account is missing or the role differs.
+    """
+    match = TOKEN_PATTERN.match(auth_str)
+    if not match:
+        return None
+
+    dev_id = int(match.group(1))
+    dev_role = match.group(2).lower()
+
+    # Validate against repository; seed if absent for development convenience
+    user = user_repo.get_by_id(dev_id)
+    if user is None and dev_id in (1, 2, 101):
+        user_repo.seed_default_users()
+        user = user_repo.get_by_id(dev_id)
+
+    if user is None:
+        raise _unauthorized("Development token references nonexistent user account")
+
+    _ensure_role_matches(user, dev_role)
+    return CurrentUser(user_id=dev_id, role=dev_role)
+
+
 def get_current_user(
     authorization: str | None = Header(None, description="Bearer <jwt_token> or Bearer token-<user_id>-<role>"),
 ) -> CurrentUser:
@@ -44,115 +136,24 @@ def get_current_user(
         HTTPException(401): If header is missing, malformed, expired, invalid signature,
                             or user account cannot be verified in repository.
     """
-    if not authorization:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authentication required: missing Authorization header",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-
-    auth_str = authorization.strip()
-    if not auth_str.lower().startswith("bearer "):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid authentication token format. Expected Bearer scheme",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-
-    raw_token = auth_str[7:].strip()
-    if not raw_token:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authentication required: empty bearer token",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-
+    auth_str, raw_token = _extract_bearer_token(authorization)
     user_repo = get_user_repository()
 
     # Step 1: Attempt to decode and validate as signed JWT (NFR-04)
     try:
-        payload = decode_access_token(raw_token)
-        user_id_str = payload.get("sub")
-        token_role = payload.get("role")
-
-        if not user_id_str or not token_role:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Authentication token missing required claims (sub, role)",
-                headers={"WWW-Authenticate": "Bearer"},
-            )
-
-        user_id = int(user_id_str)
-        role = token_role.lower()
-
-        # Step 2: Validate against persisted user repository (Requirement 5)
-        user = user_repo.get_by_id(user_id)
-        if user is None:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="User account not found or credentials invalid",
-                headers={"WWW-Authenticate": "Bearer"},
-            )
-
-        if user.role.lower() != role:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Token role claim does not match user account",
-                headers={"WWW-Authenticate": "Bearer"},
-            )
-
-        return CurrentUser(user_id=user.id, role=user.role)
-
+        return _decode_jwt_user(raw_token, user_repo)
     except jwt.ExpiredSignatureError as err:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authentication token has expired",
-            headers={"WWW-Authenticate": "Bearer"},
-        ) from err
+        raise _unauthorized("Authentication token has expired") from err
     except jwt.InvalidSignatureError as err:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid authentication token signature",
-            headers={"WWW-Authenticate": "Bearer"},
-        ) from err
-    except (jwt.InvalidTokenError, HTTPException) as exc:
-        if isinstance(exc, HTTPException):
-            raise exc
+        raise _unauthorized("Invalid authentication token signature") from err
+    except jwt.InvalidTokenError as exc:
+        # Step 2: In development environment, allow structured dev token fallback if enabled
+        if _dev_tokens_enabled():
+            dev_user = _resolve_dev_token_user(auth_str, user_repo)
+            if dev_user is not None:
+                return dev_user
 
-        # Step 3: In development environment, allow structured dev token fallback if enabled
-        if settings.ALLOW_DEV_TOKENS and settings.ENVIRONMENT in ("development", "test", "testing"):
-            match = TOKEN_PATTERN.match(auth_str)
-            if match:
-                dev_id = int(match.group(1))
-                dev_role = match.group(2).lower()
-
-                # Validate against repository; seed if absent for development convenience
-                user = user_repo.get_by_id(dev_id)
-                if user is None and dev_id in (1, 2, 101):
-                    user_repo.seed_default_users()
-                    user = user_repo.get_by_id(dev_id)
-
-                if user is None:
-                    raise HTTPException(
-                        status_code=status.HTTP_401_UNAUTHORIZED,
-                        detail="Development token references nonexistent user account",
-                        headers={"WWW-Authenticate": "Bearer"},
-                    ) from exc
-
-                if user.role.lower() != dev_role:
-                    raise HTTPException(
-                        status_code=status.HTTP_401_UNAUTHORIZED,
-                        detail="Token role claim does not match user account",
-                        headers={"WWW-Authenticate": "Bearer"},
-                    ) from exc
-
-                return CurrentUser(user_id=dev_id, role=dev_role)
-
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid authentication token format or claims",
-            headers={"WWW-Authenticate": "Bearer"},
-        ) from exc
+        raise _unauthorized("Invalid authentication token format or claims") from exc
 
 
 def require_role(allowed_roles: list[str] | str) -> Callable[[CurrentUser], CurrentUser]:
