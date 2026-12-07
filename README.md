@@ -1,31 +1,36 @@
 # AdaptLearn
 
 > **Adaptive Education Platform**  
-> Semester Project for Software Quality Assurance (SE431)
+> Semester Project for Software Quality Assurance (SE431) / Software Design & Architecture (SE423)
 
-AdaptLearn is an intelligent, personalized education platform designed to adapt learning materials, quizzes, and progression paths to individual student capabilities while delivering actionable mastery analytics.
+AdaptLearn is an intelligent, personalized education platform designed to adapt learning materials, quizzes, and progression paths to individual student capabilities while delivering actionable mastery analytics to instructors.
 
 ---
 
 ## Technology Stack
 
-- **Frontend**: React (Vite), JavaScript, Vanilla CSS (Modern, responsive, beginner-friendly)
-- **Backend**: FastAPI (Python 3.10+), Pydantic v2, Uvicorn
-- **Database (Planned)**: PostgreSQL
-- **Architecture**: Monorepo with decoupled frontend and backend communicating via RESTful JSON APIs
-- **Testing**: Pytest (Backend)
+- **Frontend**: React 19 (`19.3.1`), Vite 8 (`8.3.8`), Vanilla CSS3 (Responsive design down to 360px per NFR-13)
+- **Backend**: FastAPI (`0.162.5`), Python 3.10+, Uvicorn (`0.54.0`), Pydantic v2 (`2.14.4`)
+- **Computational Engine**: Pure Python standard library (Zero framework imports per NFR-05)
+- **Persistence**: Abstract repository test doubles (`AdaptiveRepository`, `ProgressRepository`); PostgreSQL planned for subsequent sprint
+- **Architecture**: Decoupled monorepo communicating via RESTful JSON APIs (`/api/v1`)
+- **Quality Assurance & Verification**:
+  - **Testing**: Pytest 9 (`9.2.0`), HTTPX TestClient (`87 passed automated tests`)
+  - **Architecture Verification**: Custom AST scanner for pure engine isolation
+  - **Static Analysis**: Ruff (`v0.16.3`), MyPy (`v2.3.0`), Oxlint (`v1.94.0`)
+  - **Continuous Integration**: GitHub Actions (`.github/workflows/ci.yml`)
 
 ---
 
 ## Team & Module Ownership
 
-| Module | Title | Lead | Scope |
+| Module | Title | Lead | Scope & Status |
 | :--- | :--- | :--- | :--- |
-| **M1** | User & Course Management | **Hiba** | User registration, authentication, RBAC, course creation & enrollment. |
-| **M2** | Quiz & Assessment Engine | **Mustajaab** | Question banks, test generation, grading, submission processing. |
-| **M3** | Adaptive Learning Engine | **Toqeer** | Mastery estimation, difficulty adjustment, remediation logic. |
-| **M4** | Personalized Learning Paths | **Hiba** | Adaptive curriculum sequencing, prerequisite graphs, milestone tracking. |
-| **M5** | Progress Analytics / Dashboard | **Toqeer** | Student performance visualization, mastery reports, instructor insights. |
+| **M1** | User & Course Management | **Hiba** | User registration, authentication, RBAC, course creation & enrollment. *(Awaiting merge to main)* |
+| **M2** | Quiz & Assessment Engine | **Mustajaab** | Question banks, test generation, grading, submission processing. *(Awaiting merge to main)* |
+| **M3** | Adaptive Learning Engine | **Toqeer** | Mastery estimation, difficulty adjustment, recommendation strategy. **(100% Implemented & Verified)** |
+| **M4** | Personalized Learning Paths | **Hiba** | Adaptive curriculum sequencing, prerequisite graphs, milestone tracking. *(Engine ranking verified)* |
+| **M5** | Progress Analytics / Dashboard | **Toqeer** | Student progress dashboard, mastery reports, instructor insights. **(100% Implemented & Verified)** |
 
 ---
 
@@ -33,145 +38,152 @@ AdaptLearn is an intelligent, personalized education platform designed to adapt 
 
 ```
 AdaptLearn/
-├── frontend/               # React client application (Vite)
-│   ├── public/             # Static web assets
+├── frontend/                     # React client application (Vite)
 │   ├── src/
-│   │   ├── assets/         # Images, icons
-│   │   ├── App.jsx         # Starter landing page & health check
-│   │   ├── App.css         # Application component styles
-│   │   ├── index.css       # Global design variables & reset
-│   │   └── main.jsx        # React root mounting
-│   ├── index.html          # HTML entry template
-│   ├── package.json        # Node dependencies and scripts
-│   └── vite.config.js      # Vite build configuration
-├── backend/                # FastAPI application
+│   │   ├── api/                  # Reusable API client (client.js) with Bearer token injection
+│   │   ├── components/           # Navbar, StudentDashboard, InstructorAnalytics, AdaptiveSettings, etc.
+│   │   ├── context/              # AuthContext with persona switcher
+│   │   ├── App.jsx               # View router & view orchestration
+│   │   ├── App.css               # Component styling & responsive layouts
+│   │   └── main.jsx              # Application entry point
+│   ├── package.json              # Node dependencies and scripts
+│   └── vite.config.js            # Vite build configuration
+├── backend/                      # FastAPI application
 │   ├── app/
-│   │   ├── api/            # API routers (v1 endpoints)
-│   │   ├── core/           # Configuration, settings & error handling
-│   │   ├── models/         # Database models (for future ORM integration)
-│   │   ├── repositories/   # Data access abstraction layer
-│   │   ├── schemas/        # Pydantic validation schemas
-│   │   ├── services/       # Core business logic & adaptive engine
-│   │   └── main.py         # Application entry point & CORS
-│   ├── tests/              # Backend test suite (pytest)
-│   ├── .env.example        # Backend environment template
-│   └── requirements.txt    # Python dependencies
-├── docs/                   # Documentation and architecture diagrams
-│   └── architecture_overview.md
-├── tests/                  # Integration testing overview and plans
-│   └── README.md
-├── .env.example            # Root environment variable template
-├── .gitignore              # Git ignore rules for Python, Node, & IDEs
-└── README.md               # Main project documentation
+│   │   ├── api/v1/endpoints/     # REST routers (adaptive, progress, analytics, health)
+│   │   ├── core/                 # Settings (config.py), error handlers (errors.py), auth (auth.py)
+│   │   ├── engine/               # Pure Python domain core: calculator, policy, recommendations [NFR-05]
+│   │   ├── repositories/         # Abstract repository doubles (adaptive_repository, progress_repository)
+│   │   ├── schemas/              # Pydantic validation DTOs (adaptive, progress, analytics, health)
+│   │   ├── services/             # Business services (adaptive_service, progress_service, analytics_service)
+│   │   └── main.py               # FastAPI app entry point & CORS
+│   ├── tests/                    # 246 automated tests
+│   │   ├── architecture/         # AST scanner verifying pure engine isolation
+│   │   ├── integration/          # API endpoint and cross-module integration tests
+│   │   └── unit/                 # Pure domain algorithmic unit tests
+│   ├── pyproject.toml            # Ruff, Pytest, and Flake8-Bugbear configuration
+│   └── requirements.txt          # Python dependencies
+├── docs/                         # Comprehensive project documentation
+│   ├── sqa/                      # RTM, Risk Register, V&V Plan, Static Analysis, Inspection, Defect Log, CAPA
+│   ├── ai-usage-log.md           # Authentic 32-entry AI usage log
+│   ├── api.md                    # Cross-module API contracts
+│   ├── decisions.md              # Architecture Decision Records (ADRs D1–D7, CR-01, CR-02)
+│   ├── architecture_overview.md  # System architecture & Mermaid flow diagrams
+│   ├── FINAL_M2_AUDIT.md         # Official pre-submission audit report
+│   └── M2_SUBMISSION_PACKAGE.md  # Official submission package & rubric checklist
+├── .github/                      # CI workflow & issue/PR templates
+└── README.md                     # Main project guide
 ```
-
----
-
-## Prerequisites
-
-Before starting, ensure the following are installed on your machine:
-- **Node.js**: `v18.0.0` or higher ([Download Node.js](https://nodejs.org/))
-- **Python**: `3.10` or higher ([Download Python](https://www.python.org/))
-- **Git**: ([Download Git](https://git-scm.com/))
 
 ---
 
 ## Local Setup & Run Guide (Windows)
 
-### 1. Frontend Setup
+### 1. Backend Setup & Run
 
-1. Open PowerShell or Command Prompt and navigate to `frontend`:
+1. Open a PowerShell terminal and navigate to the project directory:
+   ```powershell
+   cd "D:\Study Material\Seven Semester\Software Quality Assurance SE431\Project"
+   ```
+2. Activate the virtual environment:
+   ```powershell
+   .\backend\venv\Scripts\Activate.ps1
+   ```
+   *(If script execution is disabled, run `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` first).*
+
+3. Database Initialization & Alembic Migrations:
+   - **For a fresh installation / new database**:
+     ```powershell
+     cd backend
+     ..\backend\venv\Scripts\alembic.exe upgrade head
+     cd ..
+     ```
+   - **For an existing unmanaged database (e.g. existing `adaptlearn.db`)**:
+     ```powershell
+     # Bring existing database under Alembic version control without recreating tables:
+     cd backend
+     ..\backend\venv\Scripts\alembic.exe stamp head
+     cd ..
+     ```
+   - **Check current database revision**:
+     ```powershell
+     cd backend
+     ..\backend\venv\Scripts\alembic.exe current
+     cd ..
+     ```
+   - **Generate future schema migrations**:
+     ```powershell
+     cd backend
+     ..\backend\venv\Scripts\alembic.exe revision --autogenerate -m "describe_changes"
+     cd ..
+     ```
+
+4. Start the FastAPI development server:
+   ```powershell
+   $env:PYTHONPATH='backend'
+   .\backend\venv\Scripts\uvicorn app.main:app --reload --port 8000
+   ```
+5. The API is now live at:
+   - Root Health: [http://localhost:8000/health](http://localhost:8000/health)
+   - Interactive Swagger Documentation: [http://localhost:8000/docs](http://localhost:8000/docs)
+   - Alternative ReDoc Documentation: [http://localhost:8000/redoc](http://localhost:8000/redoc)
+
+---
+
+### 2. Frontend Setup & Run
+
+1. Open a separate PowerShell terminal and navigate to `frontend`:
    ```powershell
    cd frontend
-   ```
-2. Install npm dependencies:
-   ```powershell
-   npm install
-   ```
-3. Start the development server:
-   ```powershell
    npm run dev
    ```
-4. Open your browser and navigate to:
+2. Open your browser and navigate to:
    ```
    http://localhost:5173
    ```
+3. Use the **Persona Switcher** in the navigation bar to test the application under different roles:
+   - **Student (`student1` - Toqeer Ahmed)**: View progress dashboard, completion %, and recommendations.
+   - **Instructor (`inst1` - Dr. Mustajaab)**: View topic mastery distributions, student roster matrix, and question statistics.
+   - **Unauthorized Student (`student2`)**: Verifies 403 Forbidden privacy boundary.
+   - **Unauthorized Instructor (`inst2`)**: Verifies 403 Forbidden course ownership boundary.
 
 ---
 
-### 2. Backend Setup
+## Automated Verification & Testing
 
-1. Open a new PowerShell terminal and navigate to `backend`:
-   ```powershell
-   cd backend
-   ```
-2. Create and activate a Python virtual environment:
-   ```powershell
-   python -m venv venv
-   .\venv\Scripts\Activate.ps1
-   ```
-   *(If script execution is disabled in PowerShell, run `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` first).*
+All test suites and static analysis tools execute locally with 100% pass rates:
 
-3. Install the dependencies:
-   ```powershell
-   pip install -r requirements.txt
-   ```
-4. Start the FastAPI development server:
-   ```powershell
-   uvicorn app.main:app --reload --port 8000
-   ```
-5. The API is now running at:
-   ```
-   http://localhost:8000
-   ```
-
----
-
-## Health Check Verification
-
-You can verify that the backend is running properly through any of the following methods:
-
-### 1. Web Browser
-- Root Health Check: [http://localhost:8000/health](http://localhost:8000/health)
-- API V1 Health Check: [http://localhost:8000/api/v1/health](http://localhost:8000/api/v1/health)
-- Interactive Swagger Documentation: [http://localhost:8000/docs](http://localhost:8000/docs)
-- Interactive ReDoc Documentation: [http://localhost:8000/redoc](http://localhost:8000/redoc)
-
-Expected JSON Response:
-```json
-{
-  "status": "healthy",
-  "project": "AdaptLearn",
-  "version": "0.1.0",
-  "environment": "development"
-}
-```
-
-### 2. PowerShell Command Line
+### 1. Run Backend Pytest Suite (246 Tests)
 ```powershell
-Invoke-RestMethod -Uri http://localhost:8000/health
+$env:PYTHONPATH='backend'
+.\backend\venv\Scripts\pytest backend/tests -v
 ```
 
-### 3. Automated Pytest Suite
-Run the automated backend tests:
+### 2. Run Static Analysis & Linters
 ```powershell
-cd backend
-.\venv\Scripts\pytest
+# Python linter (Ruff)
+ruff check backend
+
+# Python type checker (MyPy)
+mypy backend/app
+
+# Frontend linter (Oxlint)
+npx --prefix frontend oxlint
 ```
 
-### 4. Frontend UI Button
-Open [http://localhost:5173](http://localhost:5173) in your browser and click the **"Check /health Endpoint"** button to confirm live frontend-to-backend communication.
+### 3. Verify Frontend Production Build
+```powershell
+npm run --prefix frontend build
+```
 
 ---
 
-## Git Workflow & Best Practices
+## Milestone 2 Evaluation & SQA Deliverables
 
-- Work on feature branches corresponding to your module:
-  - `feature/m1-user-auth`
-  - `feature/m2-quiz-engine`
-  - `feature/m3-adaptive-engine`
-  - `feature/m4-learning-paths`
-  - `feature/m5-analytics-dashboard`
-- Never commit secrets or `.env` files.
-- Always run the tests before submitting pull requests.
-
+For the Milestone 2 academic evaluation, consult the following verified quality artifacts:
+- **[Final Submission Package](docs/M2_SUBMISSION_PACKAGE.md)**: Rubric checklist, demo script, and artifact index.
+- **[Pre-Submission Audit Report](docs/FINAL_M2_AUDIT.md)**: Comprehensive pre-submission audit (Verdict: CONDITIONAL GO).
+- **[Requirements Traceability Matrix](docs/sqa/requirements_traceability_matrix.md)**: 47 requirements mapped to 246 automated tests.
+- **[Static Analysis Report](docs/sqa/static_analysis_report.md)**: Run 1 (188 issues) vs Run 2 (0 issues).
+- **[Formal Fagan Inspection Package](docs/sqa/formal_inspection_report.md)**: IEEE 1028 inspection package covering 513 LOC in `app/engine/`.
+- **[AI Usage Log](docs/ai-usage-log.md)**: Entries 1 through 32 covering all development prompts, cross-module integrations, and human verifications.

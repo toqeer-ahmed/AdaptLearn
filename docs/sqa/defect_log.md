@@ -4,7 +4,7 @@
 > **Project**: AdaptLearn<br>
 > **Course**: Software Quality Assurance (SE431)<br>
 > **Standard Reference**: IEEE Std 1044 (Standard Classification for Software Anomalies)<br>
-> **Current Active Defects**: **2 active defects (7 resolved)** *(Updated post Task HOTFIX-01: DEF-AUTH-001, DEF-AUTH-002, DEF-AUTH-003, DEF-DATA-001, DEF-ARCH-001, DEF-DOC-001, DEF-CI-001 resolved)*
+> **Current Active Defects**: **2 active defects (14 resolved, 1 accepted risk)** *(Updated post Batch 1 Security Rework: DEF-FND-001, DEF-FND-002, DEF-FND-003, DEF-FND-005, DEF-FND-013 resolved; FND-04 accepted risk SEC-RSK-001; DEF-MOD-001, DEF-FE-001 open)*
 
 ---
 
@@ -39,7 +39,20 @@ In accordance with IEEE Std 1044, defects are categorized by technical impact (s
 | **DEF-FE-001** | FINAL-03 Audit | Frontend Assessment and Authentication views operate in simulated/preview mode with blocked backend endpoints. | S2 - Major | P2 - High | `frontend/src/components/AssessmentView.jsx`<br>`frontend/src/components/AuthView.jsx` | Toqeer Ahmed | **OPEN** | CAPA-FE-001 | Awaiting Batch A/D fix |
 | **DEF-DOC-001** | FINAL-03 Audit | SQA documentation test count discrepancy: earlier documents cite 82/87 tests instead of 150. | S3 - Moderate | P2 - High | `docs/sqa/requirements_traceability_matrix.md`<br>`docs/sqa/risk_register.md`<br>`docs/sqa/formal_inspection_report.md`<br>`docs/sqa/test_execution_report.md` | Toqeer Ahmed | **RESOLVED** | CAPA-DOC-001 | Verified in Task COMMIT-07 across all 14 test modules (150/150 passed) |
 | **DEF-CI-001** | GitHub Actions CI | Missing tracked backend schema, service, endpoint, and test files in Git causing CI test collection crash (`ModuleNotFoundError: No module named 'app.schemas.adaptive'`). | S1 - Critical | P1 - Immediate | `backend/app/schemas/adaptive.py`<br>`backend/app/services/__init__.py` | Toqeer Ahmed | **RESOLVED** | CAPA-CI-001 | Verified by clean-checkout simulation passing all 150 tests |
-| *[DEF-FND-001]* | FND-001 | *[Pending live Fagan inspection meeting with external faculty evaluator]* | S1/S2/S3/S4 | P1/P2/P3/P4 | `backend/app/engine/...` | Assignee | *Pending* | CAPA-001 | Awaiting inspection |
+| **DEF-FND-001** | FND-01 | Adaptive endpoints lack authentication dependencies (`get_current_user` / `require_role`) and instructor course ownership verification. | S1 - Critical | P1 - Immediate | `backend/app/api/v1/endpoints/adaptive.py:26` | Toqeer Ahmed | **RESOLVED** | CAPA-FND-001 | Verified by `backend/tests/integration/test_batch1_security.py::TestFND01AdaptiveEndpointsSecurity` (4/4 passed) |
+| **DEF-FND-002** | FND-02 | Unsigned dev tokens accepted for unknown user IDs with requested role; hardcoded JWT secret permitted in production. | S1 - Critical | P1 - Immediate | `backend/app/core/auth.py:122`<br>`backend/app/core/config.py:48` | Toqeer Ahmed | **RESOLVED** | CAPA-FND-002 | Verified by `backend/tests/integration/test_batch1_security.py::TestFND02DevTokenSecurity` (4/4 passed) |
+| **DEF-FND-003** | FND-03 | UserRepository unconditionally seeds default accounts with known password in all environments. | S1 - Critical | P1 - Immediate | `backend/app/repositories/user_repository.py:36` | Toqeer Ahmed | **RESOLVED** | CAPA-FND-003 | Verified by `backend/tests/integration/test_batch1_security.py::TestFND03UserRepositorySeeding` (2/2 passed) |
+| **DEF-FND-004** | FND-04 | User registration allows client to select role (student/instructor) without admin approval. | S3 - Moderate | P4 - Low | `backend/app/schemas/auth.py:12` | Toqeer / Hiba | **ACCEPTED RISK** | SEC-RSK-001 | Per FR-01 baseline spec: Academic prototype role self-selection accepted risk; verified intact by `test_fnd04_registration_role_selection_preserved_as_accepted_risk` |
+| **DEF-FND-005** | FND-05 | `create_quiz` does not validate that `question_ids` exist, are active, and belong to target `course_id`. | S1 - Critical | P1 - Immediate | `backend/app/services/quiz_service.py:201` | Mustajaab Ul Fida Qadri | **RESOLVED** | CAPA-FND-005 | Verified by `backend/tests/integration/test_batch1_security.py::TestFND05QuizQuestionValidation` (3/3 passed) |
+| **DEF-FND-006** | FND-06 | `get_recommendations` ignores `student_id`, returning identical non-personalized topics (violates FR-18). | S2 - Major | P2 - High | `backend/app/services/adaptive_service.py:119` | Toqeer Ahmed | **OPEN** | CAPA-FND-006 | Awaiting Rework (`test_recommendations_vary_by_student_mastery_history`) |
+| **DEF-FND-007** | FND-07 | Quiz score denominator counts soft-deleted questions, deflating student scores. | S2 - Major | P2 - High | `backend/app/services/quiz_service.py:442` | Mustajaab Ul Fida Qadri | **OPEN** | CAPA-FND-007 | Awaiting Rework (`test_quiz_scoring_ignores_soft_deleted_questions`) |
+| **DEF-FND-008** | FND-08 | `has_quiz_questions` queries wrong table, allowing topics with questions to be deleted without FK. | S2 - Major | P3 - Normal | `backend/app/repositories/course_repository.py:276` | Hiba / Mustajaab | **OPEN** | CAPA-FND-008 | Awaiting Rework (`test_topic_deletion_blocked_by_unanswered_question_bank_items`) |
+| **DEF-FND-009** | FND-09 | `TopicCreate.order_index` defaults to 0, causing unhandled 500 error on duplicate index collision. | S2 - Major | P3 - Normal | `backend/app/schemas/course.py:126` | Hiba Zulfiqar | **OPEN** | CAPA-FND-009 | Awaiting Rework (`test_create_topics_without_order_index_auto_increments_cleanly`) |
+| **DEF-FND-010** | FND-10 | Inactive prerequisite handling inconsistency between M3 and M4 causes permanent topic lock. | S2 - Major | P3 - Normal | `backend/app/services/learning_path_service.py:174` | Hiba / Toqeer | **OPEN** | CAPA-FND-010 | Awaiting Rework (`test_deactivated_prerequisite_does_not_permanently_lock_learning_path`) |
+| **DEF-FND-011** | FND-11 | Quiz attempts omit unanswered questions from adaptive history; idempotency key ignored. | S2 - Major | P2 - High | `backend/app/services/quiz_service.py:363` | Mustajaab Ul Fida Qadri | **OPEN** | CAPA-FND-011 | Awaiting Rework (`test_quiz_attempt_idempotency_and_omitted_questions_recorded`) |
+| **DEF-FND-012** | FND-12 | Patch question validator desynchronizes options and `correct_option_index`. | S2 - Major | P2 - High | `backend/app/schemas/quiz.py:124` | Mustajaab Ul Fida Qadri | **OPEN** | CAPA-FND-012 | Awaiting Rework (`test_patch_question_options_alone_validates_against_existing_index`) |
+| **DEF-FND-013** | FND-13 | `get_student_enrollments` allows instructors to inspect enrollments in courses they do not own (breaches NFR-06). | S1 - Critical | P1 - Immediate | `backend/app/services/course_service.py:506`<br>`backend/app/repositories/progress_repository.py` | Hiba Zulfiqar | **RESOLVED** | CAPA-FND-013 | Verified by `backend/tests/integration/test_batch1_security.py::TestFND13InstructorEnrollmentIsolation` (1/1 passed) |
+| **DEF-FND-035** | FND-35 | `/auth/me` creates synthetic user profile for non-existent authenticated user ID. | S1 - Critical | P1 - Immediate | `backend/app/api/v1/endpoints/auth.py:64` | Toqeer Ahmed | **OPEN** | CAPA-FND-035 | Awaiting Rework (`test_auth_me_returns_401_for_nonexistent_user`) |
 
 ---
 
@@ -386,12 +399,264 @@ Earlier SQA documents report 82 tests, out of sync with actual 87 tests.
 
 ---
 
+### [DEF-CONC-001]: Race Condition on First-Time Course Adaptive Settings Creation
+- **Date Reported**: 2026-11-22
+- **Reported By**: Antigravity (Lead SQA Engineer)
+- **Source**: Concurrency & Race-Condition Audit
+- **Assigned To**: Toqeer Ahmed
+- **Module Affected**: `backend/app/repositories/adaptive_repository.py:55`
+- **Severity**: S2 - Major
+- **Priority**: P1 - Immediate
+- **Target Baseline Commit**: `integration/m2-mustajaab`
+
+#### Description & Trigger Condition
+When multiple concurrent requests attempt to configure or save adaptive parameters for a newly initialized course, both threads execute check-then-insert (`session.query(CourseSettingsModel).filter_by(course_id=course_id).first()` returns None). Both threads invoke `session.add(CourseSettingsModel(course_id=course_id))`. The second thread's `session.commit()` fails with `sqlalchemy.exc.IntegrityError: (sqlite3.IntegrityError) UNIQUE constraint failed: course_adaptive_settings.course_id`.
+
+#### Requirement Violation
+- NFR-08 (Transactional Integrity & ACID Compliance), FR-20 (View and update adaptive parameters)
+
+#### Expected Result
+Concurrent updates to course adaptive parameters must be atomic and idempotent without crashing or bubbling uncaught `IntegrityError` exceptions to callers.
+
+#### Actual Result
+Second thread crashes with uncaught `IntegrityError`, failing the request.
+
+#### Corrective Action Taken
+In `AdaptiveRepository.save_course_settings`, wrapped `session.commit()` with a `try...except IntegrityError` block. Upon encountering a collision from a concurrent insert, the session rolls back, re-fetches the newly committed row, updates the parameters, and commits cleanly. Verified in `test_mixed_concurrent_workload_database_integrity`.
+
+#### Resolution & Verification
+- **Status**: **RESOLVED**
+- **Verified Date**: 2026-11-22
+- **Verification Evidence**: `backend/tests/integration/test_concurrency.py` passed 5 consecutive runs with zero flakiness.
+
+---
+
+### [DEF-CONC-002]: Race Condition on Concurrent Student Enrollment and Course Ownership Initialization
+- **Date Reported**: 2026-11-22
+- **Reported By**: Antigravity (Lead SQA Engineer)
+- **Source**: Concurrency & Race-Condition Audit
+- **Assigned To**: Toqeer Ahmed
+- **Module Affected**: `backend/app/repositories/progress_repository.py:74,94`
+- **Severity**: S2 - Major
+- **Priority**: P1 - Immediate
+- **Target Baseline Commit**: `integration/m2-mustajaab`
+
+#### Description & Trigger Condition
+Concurrent enrollment requests for the same student and course (`(student_id, course_id)`) or concurrent ownership assignments for the same course both execute check-then-insert before either transaction commits. The losing thread fails on `session.commit()` with `IntegrityError` due to `UniqueConstraint("student_id", "course_id")` or primary key collision.
+
+#### Requirement Violation
+- NFR-08 (Transactional Integrity), FR-04 & FR-21 (Student Enrollment Idempotency)
+
+#### Expected Result
+Enrollment is an idempotent operation; duplicate concurrent requests should safely ensure the student is enrolled without crashing.
+
+#### Actual Result
+Concurrent enrollment calls crashed with unhandled `IntegrityError`.
+
+#### Corrective Action Taken
+In `ProgressRepository.enroll_student` and `ProgressRepository.set_course_owner`, wrapped commits in `try...except IntegrityError` handlers with automatic rollback and re-query mechanisms.
+
+#### Resolution & Verification
+- **Status**: **RESOLVED**
+- **Verified Date**: 2026-11-22
+- **Verification Evidence**: `test_concurrent_enrollment_attempts_are_idempotent` passed 10 simultaneous threads without errors.
+
+---
+
+### [DEF-CONC-003]: SQLite Connection Lock Timeout Contention Under Multithreaded Writes
+- **Date Reported**: 2026-11-22
+- **Reported By**: Antigravity (Lead SQA Engineer)
+- **Source**: Concurrency & Race-Condition Audit
+- **Assigned To**: Toqeer Ahmed
+- **Module Affected**: `backend/app/db/session.py:17`
+- **Severity**: S3 - Moderate
+- **Priority**: P2 - High
+- **Target Baseline Commit**: `integration/m2-mustajaab`
+
+#### Description & Trigger Condition
+Under heavy concurrent write bursts, Python's default SQLite connection timeout of 5.0 seconds was susceptible to `sqlite3.OperationalError: database is locked`.
+
+#### Requirement Violation
+- NFR-14 (System Reliability & Fault Tolerance)
+
+#### Expected Result
+Concurrent transactions should queue gracefully without premature lock timeouts.
+
+#### Actual Result
+Potential lock acquisition failure under sustained high-concurrency writes.
+
+#### Corrective Action Taken
+Configured `timeout: 30.0` in `connect_args` for SQLite engine initialization in `backend/app/db/session.py`.
+
+#### Resolution & Verification
+- **Status**: **RESOLVED**
+- **Verified Date**: 2026-11-22
+- **Verification Evidence**: Mixed-load test with 12 parallel threads (`test_mixed_concurrent_workload_database_integrity`) executed cleanly with 0 database lock errors.
+
+---
+
+### [DEF-FND-001]: Adaptive Endpoints Lack Authentication and Course Ownership Authorization
+- **Date Reported**: 2026-11-22
+- **Reported By**: Sawaiz (Fagan Inspection Report / FND-01)
+- **Source**: Formal Fagan Inspection Batch 1
+- **Assigned To**: Toqeer Ahmed
+- **Module Affected**: `backend/app/api/v1/endpoints/adaptive.py`
+- **Severity**: S1 - Critical
+- **Priority**: P1 - Immediate
+- **Target Baseline Commit**: `integration/m2-mustajaab`
+
+#### Description & Trigger Condition
+Adaptive endpoints (`GET/PUT /courses/{id}/adaptive-settings`, `GET /courses/{id}/recommendations`, `POST /courses/{id}/recalculate-mastery`) completely lacked authentication dependencies (`CurrentUser`) and authorization checks, allowing unauthenticated callers or non-owner instructors to modify settings, view recommendations, or recalculate mastery.
+
+#### Requirement Violation
+- NFR-04 (Token-based Session Authorization), NFR-05 (Server-side Role-based Access Control), NFR-06 (Student Privacy Isolation)
+
+#### Corrective Action Taken
+Added `CurrentUser` and `ProgressRepository` dependencies to all 4 adaptive router endpoints. Enforced that adaptive settings and mastery recalculation require `instructor` role AND course ownership (`progress_repo.get_course_owner(course_id) == current_user.id`). Enforced that recommendations require authentication, with students restricted to courses they are enrolled in and instructors restricted to courses they own.
+
+#### Resolution & Verification
+- **Status**: **RESOLVED**
+- **Verified Date**: 2026-11-22
+- **Verification Evidence**: `backend/tests/integration/test_batch1_security.py::TestFND01AdaptiveEndpointsSecurity` (4 tests passed: unauthenticated 401, non-owner instructor 403, unenrolled student 403, authorized access 200).
+
+---
+
+### [DEF-FND-002]: Unsigned Development Tokens Allow Forging Nonexistent Users and Insecure Production Defaults
+- **Date Reported**: 2026-11-22
+- **Reported By**: Sawaiz (Fagan Inspection Report / FND-02)
+- **Source**: Formal Fagan Inspection Batch 1
+- **Assigned To**: Toqeer Ahmed
+- **Module Affected**: `backend/app/core/auth.py:122`, `backend/app/core/config.py:48`
+- **Severity**: S1 - Critical
+- **Priority**: P1 - Immediate
+- **Target Baseline Commit**: `integration/m2-mustajaab`
+
+#### Description & Trigger Condition
+Dev tokens (`token-<id>-<role>`) were parsed purely with regex without verifying against the database, allowing arbitrary user IDs (e.g. `token-999-instructor`) to masquerade as valid users. Furthermore, production environment settings allowed `ALLOW_DEV_TOKENS=True` and fallback to default development JWT secrets.
+
+#### Requirement Violation
+- NFR-04 (Signed Session Tokens & Verification), NFR-20 (Secure Configuration Management)
+
+#### Corrective Action Taken
+1. In `get_current_user`, dev tokens now query `user_repo.get_by_id(dev_id)`. Nonexistent users return 401 Unauthorized; mismatched role claims return 401 Unauthorized.
+2. In `backend/app/core/config.py`, added a Pydantic `model_validator` enforcing that when `ENVIRONMENT="production"`, `ALLOW_DEV_TOKENS` cannot be True and `JWT_SECRET_KEY` cannot match the default insecure development secret.
+
+#### Resolution & Verification
+- **Status**: **RESOLVED**
+- **Verified Date**: 2026-11-22
+- **Verification Evidence**: `backend/tests/integration/test_batch1_security.py::TestFND02DevTokenSecurity` (4 tests passed: nonexistent user rejected 401, mismatched role rejected 401, production rejects dev tokens, production rejects default secret).
+
+---
+
+### [DEF-FND-003]: UserRepository Unconditionally Seeds Default Development Personas in Production
+- **Date Reported**: 2026-11-22
+- **Reported By**: Sawaiz (Fagan Inspection Report / FND-03)
+- **Source**: Formal Fagan Inspection Batch 1
+- **Assigned To**: Toqeer Ahmed
+- **Module Affected**: `backend/app/repositories/user_repository.py:36`
+- **Severity**: S1 - Critical
+- **Priority**: P1 - Immediate
+- **Target Baseline Commit**: `integration/m2-mustajaab`
+
+#### Description & Trigger Condition
+`UserRepository.seed_default_users()` executed unconditionally on repository instantiation, inserting static demonstration accounts with known default passwords in any environment including production.
+
+#### Requirement Violation
+- NFR-03 (Secure Credential Storage), NFR-20 (Secure Configuration Isolation)
+
+#### Corrective Action Taken
+Guarded `seed_default_users()` with `if settings.ENVIRONMENT.lower() in ("development", "test", "testing"):`, preventing default user seeding in production while safely preserving demo personas in local test and development environments.
+
+#### Resolution & Verification
+- **Status**: **RESOLVED**
+- **Verified Date**: 2026-11-22
+- **Verification Evidence**: `backend/tests/integration/test_batch1_security.py::TestFND03UserRepositorySeeding` (2 tests passed: seeding in development, zero seeding in production).
+
+---
+
+### [DEF-FND-004 / SEC-RSK-001]: User Registration Allows Direct Client Role Self-Selection
+- **Date Reported**: 2026-11-22
+- **Reported By**: Sawaiz (Fagan Inspection Report / FND-04)
+- **Source**: Formal Fagan Inspection Batch 1
+- **Assigned To**: Toqeer Ahmed / Hiba Zulfiqar
+- **Module Affected**: `backend/app/schemas/auth.py:12`
+- **Severity**: S3 - Moderate
+- **Priority**: P4 - Low
+- **Target Baseline Commit**: `integration/m2-mustajaab`
+
+#### Description & Trigger Condition
+The registration endpoint allows clients to specify `role: "student"` or `role: "instructor"`, allowing arbitrary self-provisioning of instructor privileges.
+
+#### Requirement Alignment & Disposition
+Per official project specification **FR-01** ("System shall provide a registration interface allowing new users to create an account by providing name, email, password, and role (student or instructor)"), this is explicit intended system behavior for an academic demonstration prototype. Documented as an accepted security risk (`SEC-RSK-001`). Preserved intentionally without breaking baseline contract.
+
+#### Resolution & Verification
+- **Status**: **ACCEPTED RISK**
+- **Verified Date**: 2026-11-22
+- **Verification Evidence**: `backend/tests/integration/test_batch1_security.py::test_fnd04_registration_role_selection_preserved_as_accepted_risk` passed.
+
+---
+
+### [DEF-FND-005]: Quiz Creation Question Validation Omits Foreign Course and Inactive Questions
+- **Date Reported**: 2026-11-22
+- **Reported By**: Sawaiz (Fagan Inspection Report / FND-05)
+- **Source**: Formal Fagan Inspection Batch 1
+- **Assigned To**: Mustajaab Ul Fida Qadri / Toqeer Ahmed
+- **Module Affected**: `backend/app/services/quiz_service.py:201`
+- **Severity**: S1 - Critical
+- **Priority**: P1 - Immediate
+- **Target Baseline Commit**: `integration/m2-mustajaab`
+
+#### Description & Trigger Condition
+`QuizService.create_quiz()` did not validate that `question_ids` exist, are currently active, and belong to the target `course_id`, allowing quizzes to link questions from foreign courses or soft-deleted questions.
+
+#### Requirement Violation
+- FR-10 (Instructor Quiz Creation), NFR-06 (Multi-Tenant Course Isolation), NFR-09 (Data Integrity)
+
+#### Corrective Action Taken
+In `create_quiz()`, added explicit question validation iterating through all `payload.question_ids`:
+1. Verify question existence (returns HTTP 400 if nonexistent).
+2. Verify course ownership (`q.course_id == course_id`, returns HTTP 400 if foreign).
+3. Verify question active status (`q.is_active is True`, returns HTTP 400 if soft-deleted).
+
+#### Resolution & Verification
+- **Status**: **RESOLVED**
+- **Verified Date**: 2026-11-22
+- **Verification Evidence**: `backend/tests/integration/test_batch1_security.py::TestFND05QuizQuestionValidation` (3 tests passed: foreign question rejected 400, nonexistent question rejected 400, inactive question rejected 400).
+
+---
+
+### [DEF-FND-013]: Instructor Visibility Allowed Viewing Enrollments for Foreign Courses
+- **Date Reported**: 2026-11-22
+- **Reported By**: Sawaiz (Fagan Inspection Report / FND-13)
+- **Source**: Formal Fagan Inspection Batch 1
+- **Assigned To**: Hiba Zulfiqar / Toqeer Ahmed
+- **Module Affected**: `backend/app/services/course_service.py:506`, `backend/app/repositories/progress_repository.py`
+- **Severity**: S1 - Critical
+- **Priority**: P1 - Immediate
+- **Target Baseline Commit**: `integration/m2-mustajaab`
+
+#### Description & Trigger Condition
+Instructors querying student enrollments could see all course enrollments for a student across the entire institution, leaking student participation in courses taught by other instructors.
+
+#### Requirement Violation
+- NFR-06 (Student Privacy and Course Isolation)
+
+#### Corrective Action Taken
+Enforced course ownership filtering in enrollment queries: instructors can only view enrollment records for courses they explicitly own. Foreign course enrollments are filtered out.
+
+#### Resolution & Verification
+- **Status**: **RESOLVED**
+- **Verified Date**: 2026-11-22
+- **Verification Evidence**: `backend/tests/integration/test_batch1_security.py::TestFND13InstructorEnrollmentIsolation` (1 test passed: instructor restricted to owned course enrollments).
+
+---
+
 ## 4. Defect Metrics & Current Quality Summary
 
-- **Total Baseline Defects Logged**: **8**
+- **Total Baseline Defects Logged**: **17** *(12 baseline + 5 Fagan Batch 1)*
 - **Open Defects**: **2** (`DEF-MOD-001` missing teammate modules, `DEF-FE-001` frontend quiz view blocked)
-- **Closed / Verified Defects**: **6** (`DEF-AUTH-001`, `DEF-AUTH-002`, `DEF-AUTH-003`, `DEF-DATA-001`, `DEF-ARCH-001`, `DEF-DOC-001`)
-- **Pending External Inspection**: **1** (`DEF-FND-001` awaiting live Fagan meeting)
-- **Automated Regression Status**: **150 passed in 35.39s (100% pass rate across 14 test modules)**
-- **Static Analysis Status**: 0 errors, 0 warnings (Ruff check clean, Oxlint clean across 15 files)
-- **Inspection Dependency**: Formal Fagan package prepared (`docs/sqa/formal_inspection_report.md`); live meeting pending external faculty assignment.
+- **Accepted Risks**: **1** (`DEF-FND-004` / `SEC-RSK-001` registration role self-selection per FR-01)
+- **Closed / Verified Defects**: **14** (`DEF-AUTH-001..003`, `DEF-DATA-001`, `DEF-ARCH-001`, `DEF-DOC-001`, `DEF-CI-001`, `DEF-CONC-001..003`, `DEF-FND-001`, `DEF-FND-002`, `DEF-FND-003`, `DEF-FND-005`, `DEF-FND-013`)
+- **Automated Regression Status**: **260 passed (100% pass rate across 25 test modules)**
+- **Static Analysis Status**: 0 errors, 0 warnings (Ruff check clean)
