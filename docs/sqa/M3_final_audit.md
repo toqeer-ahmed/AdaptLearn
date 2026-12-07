@@ -1,7 +1,7 @@
 # Milestone 3 Final Quality Audit and CAPA Closure
 
 **Project:** AdaptLearn · **Course:** SE431 M3, "Final audit & CAPA closure" · **Auditor:** Toqeer Ahmed (SQA lead) · **Date:** 7 Dec 2026
-**System audited:** `main` after PRs #5 to #11 (final build; code measured at `2bea4a9`)
+**System audited:** `main` after PRs #5 to #13, plus fix PR #14 (FND-006 and DEF-M3-003 fixes). Final build measured at `2bea4a9`; re-measured at `fdbdb31` after the fixes
 
 **Independence note:** the auditor is also the author of M3 and M5, and of the R1, R2 and R5 changes. Every closure below is therefore backed by an automated test or a tool run, not by the auditor's judgement. Mustajaab and Hiba review this audit through the PR that adds it.
 
@@ -17,18 +17,18 @@ The audit reviewed every earlier quality finding source against the final build:
 | Defect log (IEEE 1044) | [defect_log.md](defect_log.md) | Status reconciled with code and tests |
 | CAPA log | [capa_log.md](capa_log.md) | Had 0 records while the defect log cited 22 CAPA IDs. Reconciled in §3 |
 | Static analysis | [static_analysis_report.md](static_analysis_report.md) | Ruff, the new C901 gate and MyPy re-run |
-| Testing | [test_execution_report.md](test_execution_report.md) | Full suite with coverage; new failure-injection suite. Refreshed by Mustajaab Ul Fida Qadri. This audit cites only its totals (489 passed, 95%) |
+| Testing | [test_execution_report.md](test_execution_report.md) | Full suite with coverage; new failure-injection suite. Refreshed by Mustajaab Ul Fida Qadri. This audit cites only its totals (493 passed, 95%) |
 | M2 reports vs repository | `docs/milestone2/*` | Claims checked against files and commits (§4) |
 
 ## 2. Re-verification results on the final build
 
 | Check | Command | Result |
 |---|---|---|
-| Backend tests | `pytest tests -q --cov=app` | **489 passed**, 0 failed, 95% line coverage (2,984 statements) |
+| Backend tests | `pytest tests -q --cov=app` | **493 passed**, 0 failed, 95% line coverage (2,994 statements) on `fdbdb31` |
 | Lint | `ruff check .` | All checks passed |
 | Complexity gate | ruff C90, max 10 (CI) | Passes with no per-file ignores (removed in `2bea4a9`). 0 functions over McCabe 10 |
 | Architecture | `tests/architecture/test_layers.py` | 12 passed (engine isolation; routers do not import repositories or models) |
-| Frontend | `oxlint src` / `npm test` / `vite build` | 0 warnings, 0 errors / 4 passed / built |
+| Frontend | `oxlint src` / `npm test` / `vite build` | 0 warnings, 0 errors / **16 passed** (4 auth client, 4 progress view, 5 analytics view, 3 health view) / built |
 | CI | GitHub Actions on PR #6 branch push | Passed |
 | MyPy | `mypy app` (mypy 2.4.1) | 81 errors. See CAPA-M3-07 |
 
@@ -46,7 +46,7 @@ The audit reviewed every earlier quality finding source against the final build:
 | CAPA-FND-035 | `/auth/me` returned a synthetic profile for a missing user (S1) | **Closed in M3** | RED `b0138ae` → fix `f60c1d4`; `TestFND35AuthMeMissingUser` |
 | CAPA-MOD-001 | M1 course management not merged | **Closed in M3** | PR #5; FR-04..07 tests (`test_course_api.py`, `test_course_service.py`) pass |
 | CAPA-FE-001 | Assessment view "preview mode" | **Closed in M3 (re-classified)** | Code review found that `AssessmentView.jsx` already calls the live quiz API (list, start, submit, results). The M2 report understated it. To be confirmed in the demo rehearsal |
-| CAPA-FND-006 | Recommendations ignore `student_id` | Retained-Open | S2. Students now receive their own recommendations through `get_recommendations_for_viewer`. The instructor path is still course-level. Needs a requirement decision (FR-18 per-student vs course view) |
+| CAPA-FND-006 | Recommendations ignore `student_id` | **Closed in M3** | S2. Found in the demo rehearsal (demo seed on a fresh database). RED `47452fe` → fix `fdbdb31` (PR #14). Test file `tests/unit/test_personalized_recommendations.py`, class `TestRecommendationsArePersonalized`. The instructor view stays course-level by design. Correction: the earlier audit text said students already received their own recommendations through `get_recommendations_for_viewer`. That claim was wrong and was corrected after the rehearsal |
 | CAPA-FND-007, 008, 011 | Score denominator counts soft-deleted questions; `has_quiz_questions` table; idempotency key ignored | Retained-Open | S2, quiz module. Owner Mustajaab. Not fixed during R3, which is behaviour-preserving by definition. The fix is a separate change after R3, so the refactoring and the behaviour change stay separately verifiable |
 | CAPA-FND-009, 010, 012 | `order_index` default; inactive-prerequisite mismatch; `QuestionUpdate` validator | Retained-Open | S2, data validation. Owners Hiba and Mustajaab. No M3 evidence of user impact on the happy path. Each needs a failing test first |
 
@@ -63,18 +63,19 @@ The audit reviewed every earlier quality finding source against the final build:
 | CAPA-M3-07 | MyPy: 81 errors vs "0" claimed in the M2 report | Legacy `Column()` declarations, and the M2 claim was not re-run (it was "reported", not "verified") | None yet | Report provenance rule: only claims re-run in the same session are labelled "verified" | **Retained-Open**: migration to `Mapped[...]` deferred post-M3, with no runtime impact |
 | CAPA-M3-08 | Quiz submission error `detail` includes the raw exception text (`{exc!s}`), so internal details are disclosed (failure-injection observation) | The handler formats the exception into the client message | Owner Mustajaab. Deliberately not changed in R3 (behaviour-preserving). Still open: return a generic message and log details | The R5 envelope pattern is the reference | **Retained-Open** (S2, information disclosure) |
 | CAPA-M3-09 | `main` has no branch protection, so the CI gate is not technically enforced (GitHub API) | Repository created without protection rules | Branch protection on `main` requiring both CI checks (GitHub API, 7 Dec 2026) | Review approval and admin enforcement not required; recorded in SQAP §6.3 | **Closed** |
+| CAPA-M3-10 | DEF-M3-003: frontend read field names the progress and analytics APIs do not return (dashboard "0 of 0 topics", "NaN%", empty roster, analytics page crash). Found in the browser demo rehearsal | Frontend and backend field names drifted. No test checked the frontend against real API response shapes; the 4 existing frontend tests covered only the auth client | RED `ef044df`, `b21fa39` (tests first); GREEN `ae04c71`, `ccc01b7`. Field mapping moved into pure helpers `frontend/src/utils/progressView.js` and `analyticsView.js`. `npm test` 16 passed (was 4); oxlint 0/0; build OK; browser check. Same rehearsal, same defect class: the System Diagnostics badge read `health.status === 'ok'` but `/health` returns `healthy`, so it always showed CHECKING (RED `99d1920`, GREEN `111ce2a`). Stale module status text was corrected in `111ce2a`. Raw `$N$` LaTeX in adaptive settings labels was removed in `14f3d0f` | View-model helpers are tested against response shapes captured from the live API | **Closed** |
 
 ### 3.3 Fagan findings, final disposition (40)
 
 | Disposition | M2 | M3 | IDs changed in M3 |
 |---|---|---|---|
-| Fixed and verified | 7 | **9** | FND-29, FND-35 |
+| Fixed and verified | 7 | **10** | FND-29, FND-35, FND-06 |
 | Partially fixed | 1 | **3** | FND-36 (CI), FND-37 (complexity) |
 | Accepted risk | 1 | 1 | — |
 | Needs requirement clarification | 1 | 1 | — |
-| Retained-Open with justification | 30 | **26** | — |
+| Retained-Open with justification | 30 | **25** | — |
 
-The 26 retained items are S2 or S3. None is S1. They are grouped in [fagan_findings_reconciliation.md](fagan_findings_reconciliation.md) with batch schedules. They are retained because M3 time was spent on integration, the mandatory refactorings, and the S1 finding.
+The 25 retained items are S2 or S3. None is S1. They are grouped in [fagan_findings_reconciliation.md](fagan_findings_reconciliation.md) with batch schedules. They are retained because M3 time was spent on integration, the mandatory refactorings, and the S1 finding.
 
 ## 4. Documentation-versus-repository audit
 
@@ -88,6 +89,6 @@ The 26 retained items are S2 or S3. None is S1. They are grouped in [fagan_findi
 
 ## 5. Final quality status
 
-- **Meets M3 gates:** all tests pass (489), coverage 95% (≥ 60% required), lint and complexity gates in CI with no per-file ignores, layering enforced, no open S1 defects, refactoring evidence for R1 to R5, CI green.
-- **Known open items (disclosed):** 26 S2/S3 Fagan findings; MyPy typing debt; no load or usability testing (NFR-01, 02, 12, 13); SQLite only; no formal Fagan meeting; branch protection does not require review approval.
+- **Meets M3 gates:** all tests pass (493), coverage 95% (≥ 60% required), lint and complexity gates in CI with no per-file ignores, layering enforced, no open S1 defects, refactoring evidence for R1 to R5, CI green.
+- **Known open items (disclosed):** 25 S2/S3 Fagan findings; MyPy typing debt; no load or usability testing (NFR-01, 02, 12, 13); SQLite only; no formal Fagan meeting; branch protection does not require review approval.
 - **Conclusion:** the system is fit for academic M3 submission and demonstration. It is **not** production-ready, which is consistent with SQAP §5.1.3.

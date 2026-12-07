@@ -4,7 +4,7 @@
 > **Project**: AdaptLearn<br>
 > **Course**: Software Quality Assurance (SE431)<br>
 > **Standard Reference**: IEEE Std 1044 (Standard Classification for Software Anomalies)<br>
-> **Current Active Defects**: **9 open (14 resolved or closed, 1 partially resolved, 1 accepted risk; 25 records in total)** *(Updated 7 Dec 2026 for M3 final: DEF-FND-035 closed; DEF-M3-001 added and closed; DEF-M3-002 added and open. Counts in Section 4 are recounted from the Section 2 table.)*
+> **Current Active Defects**: **8 open (16 resolved or closed, 1 partially resolved, 1 accepted risk; 26 records in total)** *(Updated 7 Dec 2026 for M3 final: DEF-FND-035 closed; DEF-M3-001 added and closed; DEF-M3-002 added and open; DEF-FND-006 closed by `fdbdb31`; DEF-M3-003 found in the browser demo rehearsal and closed. Counts in Section 4 are recounted from the Section 2 table.)*
 
 ---
 
@@ -44,7 +44,7 @@ In accordance with IEEE Std 1044, defects are categorized by technical impact (s
 | **DEF-FND-003** | FND-03 | UserRepository unconditionally seeds default accounts with known password in all environments. | S1 - Critical | P1 - Immediate | `backend/app/repositories/user_repository.py:36` | Toqeer Ahmed | **RESOLVED** | CAPA-FND-003 | Verified by `backend/tests/integration/test_batch1_security.py::TestFND03UserRepositorySeeding` (2/2 passed) |
 | **DEF-FND-004** | FND-04 | User registration allows client to select role (student/instructor) without admin approval. | S3 - Moderate | P4 - Low | `backend/app/schemas/auth.py:12` | Toqeer / Hiba | **ACCEPTED RISK** | SEC-RSK-001 | Per FR-01 baseline spec: Academic prototype role self-selection accepted risk; verified intact by `test_fnd04_registration_role_selection_preserved_as_accepted_risk` |
 | **DEF-FND-005** | FND-05 | `create_quiz` does not validate that `question_ids` exist, are active, and belong to target `course_id`. | S1 - Critical | P1 - Immediate | `backend/app/services/quiz_service.py:201` | Mustajaab Ul Fida Qadri | **RESOLVED** | CAPA-FND-005 | Verified by `backend/tests/integration/test_batch1_security.py::TestFND05QuizQuestionValidation` (3/3 passed) |
-| **DEF-FND-006** | FND-06 | `get_recommendations` ignores `student_id`, returning identical non-personalized topics (violates FR-18). | S2 - Major | P2 - High | `backend/app/services/adaptive_service.py:119` | Toqeer Ahmed | **OPEN** | CAPA-FND-006 | Awaiting Rework (planned regression test `test_recommendations_vary_by_student_mastery_history`, not yet written) |
+| **DEF-FND-006** | FND-06 | `get_recommendations` ignores `student_id`, returning identical non-personalized topics (violates FR-18). | S2 - Major | P2 - High | `backend/app/services/adaptive_service.py:119` | Toqeer Ahmed | **CLOSED** | CAPA-FND-006 | Found in demo rehearsal. RED `47452fe` (2 of 4 tests failed on old code), fix `fdbdb31` (PR #14). `backend/tests/unit/test_personalized_recommendations.py::TestRecommendationsArePersonalized` (4 passed). Full suite 493 passed on `fdbdb31` |
 | **DEF-FND-007** | FND-07 | Quiz score denominator counts soft-deleted questions, deflating student scores. | S2 - Major | P2 - High | `backend/app/services/quiz_service.py:442` | Mustajaab Ul Fida Qadri | **OPEN** | CAPA-FND-007 | Awaiting Rework (planned regression test `test_quiz_scoring_ignores_soft_deleted_questions`, not yet written) |
 | **DEF-FND-008** | FND-08 | `has_quiz_questions` queries wrong table, allowing topics with questions to be deleted without FK. | S2 - Major | P3 - Normal | `backend/app/repositories/course_repository.py:276` | Hiba / Mustajaab | **OPEN** | CAPA-FND-008 | Awaiting Rework (planned regression test `test_topic_deletion_blocked_by_unanswered_question_bank_items`, not yet written) |
 | **DEF-FND-009** | FND-09 | `TopicCreate.order_index` defaults to 0, causing unhandled 500 error on duplicate index collision. | S2 - Major | P3 - Normal | `backend/app/schemas/course.py:126` | Hiba Zulfiqar | **OPEN** | CAPA-FND-009 | Awaiting Rework (planned regression test `test_create_topics_without_order_index_auto_increments_cleanly`, not yet written) |
@@ -55,6 +55,7 @@ In accordance with IEEE Std 1044, defects are categorized by technical impact (s
 | **DEF-FND-035** | FND-35 | `/auth/me` creates synthetic user profile for non-existent authenticated user ID. | S1 - Critical | P1 - Immediate | `backend/app/api/v1/endpoints/auth.py:64` | Toqeer Ahmed | **CLOSED** | CAPA-FND-035 | Failing test in `b0138ae`; fix in `f60c1d4` (PR #6). Retest 7 Dec 2026: `backend/tests/integration/test_batch1_security.py::TestFND35AuthMeMissingUser::test_auth_me_rejects_user_deleted_after_token_validation` (1/1 passed; fails at `b0138ae`) |
 | **DEF-M3-001** | M3 Failure Injection (`backend/tests/integration/test_failure_injection.py`) | Database error during authentication returned a plain-text 500 instead of the JSON error envelope (NFR-14). | S2 - Major | P2 - High (proposed) | `backend/app/core/errors.py`<br>`backend/app/core/auth.py` | Toqeer Ahmed (fix commit `c73215d`) | **CLOSED** | CAPA-M3-05 | Strict xfail added in `32176c1`; fixed in `c73215d`. Retest 7 Dec 2026: `backend/tests/integration/test_failure_injection.py::TestFailureInjection::test_database_lock_during_authentication_returns_json_envelope` (PASSED) |
 | **DEF-M3-002** | CAPA-M3-08 (observed in M3 failure injection) | Quiz submission HTTP 500 `detail` includes raw exception text (`Atomic quiz submission transaction failed: {exc!s}`), which discloses internal details (information disclosure). | S2 - Major | P2 - High (proposed) | `backend/app/services/quiz_service.py:573` | Mustajaab Ul Fida Qadri | **OPEN** (Retained-Open) | CAPA-M3-08 | No fix yet. Kept out of refactoring R3 on purpose (see `docs/sqa/refactoring/R3_submit_quiz_attempt.md`). Pinned by `backend/tests/unit/test_quiz_submit_characterization.py::TestSubmitPersistenceFailureCharacterization::test_commit_failure_returns_500_with_exact_detail_and_chains_cause`, which must change with the fix |
+| **DEF-M3-003** | Demo rehearsal (browser, end-to-end) | Frontend read field names the API does not return. Student dashboard showed "0 of 0 topics mastered" and "NaN%" recommendation scores. Instructor roster cells were empty, and opening "Question Performance Stats" crashed the page (`TypeError: Cannot read properties of undefined (reading 'toFixed')`). | S2 - Major | P2 - High (proposed) | `frontend/src/utils/progressView.js`<br>`frontend/src/utils/analyticsView.js` | `14f3d0f` | **CLOSED** | CAPA-M3-10 | RED `ef044df`, `b21fa39`; fix `ae04c71`, `ccc01b7`. `frontend/test/progress_view.test.js` (4) and `frontend/test/analytics_view.test.js` (5). `npm test`: 16 passed (was 4). Browser check: dashboard shows "1 of 3 topics mastered", question stats render, roster shows per-topic mastery |
 
 ---
 
@@ -628,6 +629,44 @@ In `create_quiz()`, added explicit question validation iterating through all `pa
 
 ---
 
+### [DEF-FND-006]: Recommendations Ignore the Requesting Student's Mastery
+- **Date Reported**: 2026-12-07
+- **Reported By**: Demo rehearsal (`demo_seed.py` on a fresh database). Earlier logged as Fagan FND-06
+- **Source**: Dynamic end-to-end check (demo rehearsal). The Fagan inspection had recorded the same finding as a static review item
+- **Assigned To**: Toqeer Ahmed
+- **Module Affected**: `backend/app/services/adaptive_service.py:119`
+- **Severity**: S2 - Major
+- **Priority**: P2 - High
+- **Target Baseline Commit**: `ba230a1` (parent of the RED commit `47452fe`)
+
+#### Description & Trigger Condition
+`GET /courses/{id}/recommendations` returned the same course-level list to every student. In the rehearsal, Alice scored 3/3 on Arrays. Her learning path then showed Arrays as Proficient, but her recommendations still showed Arrays as "Not Assessed" with score 0.
+
+Root cause: `AdaptiveService.get_recommendations` accepted `student_id` (default `1`) but never used it.
+
+#### Requirement Violation
+- FR-18 (individualised recommendations per student)
+
+#### Expected Result
+Each student's recommendations reflect that student's own mastery. The recommendations and the learning path agree.
+
+#### Actual Result (before fix)
+Every student received the same course-level recommendations, based on stored course-level mastery.
+
+#### Corrective Action Taken
+1. `47452fe` (RED): added `tests/unit/test_personalized_recommendations.py` with 4 tests. Two failed on the old code. Two control tests passed.
+2. `fdbdb31` (GREEN): `get_recommendations` now takes `student_id=None`. When a student id is given, a new helper, `_with_student_mastery`, computes each topic's mastery from that student's responses, using the course's settings through `MasteryCalculator`. The instructor view stays course-level.
+3. `fdbdb31`: updated `test_get_recommendations_tc_18_3_scenario` in `tests/integration/test_adaptive_api.py`. That test relied on the defect, because it showed course-level stored mastery to student 101. Student 101 now has real responses (5 Easy answers per topic). The TC-18-3 scores and order are unchanged.
+
+#### Resolution & Verification
+- **Status**: **CLOSED**
+- **Verified Date**: 2026-12-07
+- **Verification Evidence**: `backend/tests/unit/test_personalized_recommendations.py::TestRecommendationsArePersonalized` (4 passed on `fdbdb31`). `backend/tests/integration/test_adaptive_api.py::TestRecommendationsEndpoint::test_get_recommendations_tc_18_3_scenario` (passed). Full suite: 493 passed, 0 failed. Line coverage 95% (2,994 statements). `adaptive_service.py` 96% (was 94%).
+- **Note**: The M3 audit (CAPA-FND-006) first said students already received their own recommendations. That was wrong. It was corrected after the rehearsal.
+- **Known design point (not a defect)**: the rule-based engine ranks non-Proficient topics even when their prerequisites are not met. The learning path only sends unlocked topics to the engine, so a locked topic can still appear as "practice recommended" on the dashboard. This is the existing TC-18 engine rule.
+
+---
+
 ### [DEF-FND-013]: Instructor Visibility Allowed Viewing Enrollments for Foreign Courses
 - **Date Reported**: 2026-11-22
 - **Reported By**: Sawaiz (Fagan Inspection Report / FND-13)
@@ -687,16 +726,53 @@ Plain-text `500 Internal Server Error` response, as recorded in the xfail reason
 
 ---
 
+### [DEF-M3-003]: Frontend Read Field Names the Progress and Analytics APIs Do Not Return
+- **Date Reported**: 2026-12-07
+- **Reported By**: End-to-end demo rehearsal in the browser
+- **Source**: Dynamic end-to-end check (browser demo rehearsal)
+- **Assigned To**: Toqeer Ahmed (M5 analytics owner)
+- **Module Affected**: Student dashboard and instructor analytics views (`frontend/src`), via the progress and analytics APIs
+- **Severity**: S2 - Major
+- **Priority**: P2 - High (proposed)
+- **Target Baseline Commit**: `14f3d0f` (branch `fix/fnd-006-personalized-recommendations`, PR #14)
+
+#### Description & Trigger Condition
+The student dashboard read `progress.topics`, `mastery_score` and `response_count`. `GET /courses/{id}/progress` returns `topic_breakdown` with `score`. The mastery table was empty ("0 of 0 topics mastered"), and recommendation scores showed "NaN%".
+
+The instructor analytics page read field names that the API does not return. The API returns `topic_masteries`, `score`, `correct_percentage`, `times_answered`, `correct_count` and `question_text`. The roster cells were empty. Opening "Question Performance Stats" crashed the whole page with `TypeError: Cannot read properties of undefined (reading 'toFixed')`.
+
+#### Requirement Violation
+FR-17 and FR-21 (dashboard mastery and completion), FR-18 and FR-19 (recommendation level and score), FR-22 (roster per-topic mastery) and FR-24 (question statistics). These are the IDs named in the headers of the new frontend tests.
+
+#### Expected Result
+The dashboard and analytics views show the values the API returns. Scores and roster cells are filled, and the stats page does not crash.
+
+#### Actual Result (before fix)
+Empty mastery table, `NaN%` scores, empty roster cells, and a page crash when the question statistics panel was opened.
+
+#### Corrective Action Taken
+1. RED: `ef044df` (dashboard test) and `b21fa39` (analytics test) were written first, against the API field names. The same class of defect was then found in the System Diagnostics badge: it read `health.status === 'ok'`, but `GET /health` returns `healthy`, so it always showed CHECKING. RED `99d1920` (`frontend/test/health_view.test.js`, 3 tests). Also in this set: stale module status text (said Modules 1 and 2 were pending backend endpoints), corrected in `111ce2a`, and raw `$N$` LaTeX in adaptive settings labels, removed in `14f3d0f`.
+2. GREEN: `ae04c71` and `ccc01b7`, and `111ce2a` (`frontend/src/utils/healthView.js`). The field mapping moved into pure helpers, `frontend/src/utils/progressView.js` and `frontend/src/utils/analyticsView.js`. The components call these helpers.
+3. Root cause: frontend and backend field names drifted apart. No test checked the frontend against real API response shapes. The 4 existing frontend tests covered only the auth client.
+4. Preventive action (CAPA-M3-10): the view-model helpers are tested against response shapes captured from the live API.
+
+#### Resolution & Verification
+- **Status**: **CLOSED**
+- **Verified Date**: 2026-12-07
+- **Verification Evidence**: `frontend/test/progress_view.test.js` (4 tests) and `frontend/test/analytics_view.test.js` (5 tests). `npm test`: 16 passed (was 4). Health badge: RED `99d1920` (`frontend/test/health_view.test.js`, 3 tests), GREEN `111ce2a` (`frontend/src/utils/healthView.js`); the same commit corrected stale module status text. Raw LaTeX fix `14f3d0f` (adaptive settings labels). `oxlint`: 0 warnings, 0 errors. `vite build`: OK. Browser check: the dashboard shows "1 of 3 topics mastered", the question stats render, and the roster shows per-topic mastery.
+
+---
+
 ## 4. Defect Metrics & Current Quality Summary
 
 Counts below were recounted from the Section 2 table on 7 Dec 2026 (M3 final).
 
-- **Defect records in the Section 2 table**: **25**
-- **Closed / resolved**: **14** (`DEF-AUTH-001..003`, `DEF-DATA-001`, `DEF-ARCH-001`, `DEF-DOC-001`, `DEF-CI-001`, `DEF-FND-001`, `DEF-FND-002`, `DEF-FND-003`, `DEF-FND-005`, `DEF-FND-013`, `DEF-FND-035`, `DEF-M3-001`)
+- **Defect records in the Section 2 table**: **26**
+- **Closed / resolved**: **16** (`DEF-AUTH-001..003`, `DEF-DATA-001`, `DEF-ARCH-001`, `DEF-DOC-001`, `DEF-CI-001`, `DEF-FND-001`, `DEF-FND-002`, `DEF-FND-003`, `DEF-FND-005`, `DEF-FND-006`, `DEF-FND-013`, `DEF-FND-035`, `DEF-M3-001`, `DEF-M3-003`)
 - **Partially resolved**: **1** (`DEF-MOD-001`, awaiting the Module 1 merge)
-- **Open**: **9** (`DEF-FE-001`, `DEF-FND-006` to `DEF-FND-012`, `DEF-M3-002`)
+- **Open**: **8** (`DEF-FE-001`, `DEF-FND-007` to `DEF-FND-012`, `DEF-M3-002`). All 8 are S2. None is S1
 - **Accepted risks**: **1** (`DEF-FND-004` / `SEC-RSK-001`, registration role self-selection per FR-01)
-- **Detailed records in Section 3**: **18** (17 earlier records plus `DEF-M3-001`)
+- **Detailed records in Section 3**: **20** (17 earlier records, plus `DEF-M3-001`, `DEF-FND-006` and `DEF-M3-003`)
 - **Related records not in the Section 2 table**: `DEF-CONC-001..003` (detail records marked RESOLVED, no table row)
-- **Automated regression status (M3 final run, commit `2bea4a9`)**: **489 passed, 0 failed, 0 xfail, 0 skipped** (backend, pytest 9.2.0). Full evidence is in `docs/sqa/test_execution_report.md`.
+- **Automated regression status (after the FND-006 fix, commit `fdbdb31`)**: **493 passed, 0 failed, 0 xfail, 0 skipped** (backend, pytest 9.2.0). The earlier M3 final run on `2bea4a9` gave 489. Frontend `npm test`: **16 passed** (after DEF-M3-003). Full evidence is in `docs/sqa/test_execution_report.md`.
 - **Static analysis**: `ruff check .` passed. No function in `app/` is above McCabe complexity 10.

@@ -11,6 +11,20 @@
 
 ---
 
+## Addendum (post-report fix, `fdbdb31`)
+
+This addendum was added after the 7 December run. The record in sections 1 to 9 is kept as measured on `2bea4a9` (489 passed).
+
+- **Fix**: DEF-FND-006. `get_recommendations` ignored `student_id`, so every student got the same recommendations (FR-18). It was found in the demo rehearsal. RED `47452fe`, fix `fdbdb31` (PR #14).
+- **Result on `fdbdb31`**: 493 passed, 0 failed, 6 warnings. Line coverage 95% (2,994 statements). `adaptive_service.py` coverage is 96% (94% on `2bea4a9`).
+- **New tests (4)**: `backend/tests/unit/test_personalized_recommendations.py::TestRecommendationsArePersonalized`. Two failed on the old code. Two control tests passed.
+- **Updated existing test (1)**: `backend/tests/integration/test_adaptive_api.py::TestRecommendationsEndpoint::test_get_recommendations_tc_18_3_scenario` (TC-18-3). It relied on the defect, because it showed stored course-level mastery to student 101. It now gives student 101 real responses (5 Easy answers per topic). The scores and the order are the same as before.
+- **Frontend (`npm test`)**: 16 passed, up from 4. The 4 original tests cover the auth client. The 4 new `frontend/test/progress_view.test.js` tests, 5 new `frontend/test/analytics_view.test.js` tests and 3 new `frontend/test/health_view.test.js` tests cover the view-model helpers. The health tests were added in RED `99d1920` (GREEN `111ce2a`). `oxlint`: 0 warnings, 0 errors. `vite build`: OK.
+- **Second fix (DEF-M3-003, frontend)**: found in the browser demo rehearsal. The dashboard and analytics views read field names that the progress and analytics APIs do not return. RED `ef044df`, `b21fa39`; GREEN `ae04c71`, `ccc01b7`. The backend count above is unchanged by this fix.
+- **Defect status**: DEF-FND-006 and DEF-M3-003 are CLOSED. The open rows are now DEF-FE-001, DEF-FND-007 to DEF-FND-012, and DEF-M3-002.
+
+---
+
 ## 1. Environment
 
 | Parameter | Value (measured this session) |
@@ -309,7 +323,7 @@ The run reported 6 warnings. None is a failure. The ones named in the output are
 | **DEF-M3-001** | **CLOSED** | Found by failure injection (section 5.1). Fixed in `c73215d`. |
 | **DEF-M3-002** (CAPA-M3-08) | **OPEN** (Retained-Open) | Quiz submission 500 `detail` includes the raw exception text: `Atomic quiz submission transaction failed: {exc!s}` (`backend/app/services/quiz_service.py:573`). This is an information-disclosure risk (S2). Kept out of R3 because changing the response body is a behaviour change. Owner: Mustajaab Ul Fida Qadri. The characterization test `TestSubmitPersistenceFailureCharacterization::test_commit_failure_returns_500_with_exact_detail_and_chains_cause` pins the raw text, so a fix must change that assertion on purpose. |
 
-Other OPEN rows in `defect_log.md` (not changed in this session, see section 8): DEF-FE-001, DEF-FND-006 to DEF-FND-012. Partially resolved: DEF-MOD-001. Accepted risk: DEF-FND-004 / SEC-RSK-001.
+Other OPEN rows in `defect_log.md` at the time of this run (not changed in this session, see section 8; DEF-FND-006 was closed later by `fdbdb31`, see the addendum): DEF-FE-001, DEF-FND-006 to DEF-FND-012. Partially resolved: DEF-MOD-001. Accepted risk: DEF-FND-004 / SEC-RSK-001.
 
 ---
 
@@ -355,7 +369,7 @@ Note on FR-04 to FR-07: the final RTM (Hiba Zulfiqar, PR #11) marks these Verifi
 This session was limited to two files. These items need an update by the owners:
 
 - **RTM**: the items found on this branch (246-test header, FR-04 to FR-07 "Not Implemented", unresolved FR-20 and NFR-06 test names, Python version) are fixed in the final RTM merged in PR #11. All its test IDs resolve under `pytest --collect-only`.
-- **Defect log, OPEN rows DEF-FND-006 to DEF-FND-012**: the test names in the "Retest Evidence" column are planned regression tests that are not written yet. The rows now say so. They stay OPEN.
+- **Defect log, OPEN rows DEF-FND-007 to DEF-FND-012**: the test names in the "Retest Evidence" column are planned regression tests that are not written yet. The rows now say so. They stay OPEN. (DEF-FND-006 is now CLOSED, see the addendum.)
 - **Defect log, DEF-CONC-001 to DEF-CONC-003**: detail records are marked RESOLVED, but they have no row in the Section 2 table.
 - **Defect log, CI-001, DEF-FND-035, DEF-M3-002**: no detailed record in Section 3. The DEF-FND-035 row and the DEF-M3-001 record were updated as described in the defect log.
 

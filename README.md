@@ -118,7 +118,7 @@ npm run build
 
 The architecture tests in `backend/tests/architecture/test_layers.py` run as part of pytest.
 
-Measured on the M3 final build (`2bea4a9`) on 7 December 2026: 489 tests passing and 95% line coverage. The CI coverage gate is 60%. MyPy is not part of CI or the gates above.
+Measured on the M3 build after the FND-006 fix (`fdbdb31`) on 7 December 2026: 493 backend tests passing and 95% line coverage (2,994 statements). The M3 build before that fix had 489 tests (`2bea4a9`). The CI coverage gate is 60%. MyPy is not part of CI or the gates above.
 
 ---
 

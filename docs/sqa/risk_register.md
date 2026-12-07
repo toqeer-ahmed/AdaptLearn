@@ -4,7 +4,7 @@
 > **Project**: AdaptLearn<br>
 > **Course**: Software Quality Assurance (SE431)<br>
 > **Last Evaluated**: Milestone 3 (7 Dec 2026)<br>
-> **Evaluation Basis**: 489 passing tests, 95% line coverage
+> **Evaluation Basis**: 493 passing tests, 95% line coverage (`fdbdb31`)
 
 ---
 
@@ -62,7 +62,7 @@
 | **RSK-017** | **Load and usability not verified (NFR-01, NFR-02, NFR-12, NFR-13).** | Product | Medium | High | **High** | Planned: Locust load test and peer walkthrough. | Toqeer Ahmed | n/a (new in M3) | n/a (new in M3) | Medium / High / High | **Open**. Disclosed in the M3 report (section 8) and the audit (section 5). | High | Not mitigated yet. Load test results: no evidence yet. Walkthrough results: no evidence yet. The RTM marks these NFRs Not Verified. |
 | **RSK-018** | **Uneven workload across the team, or a member unavailable (from M1 R-06).** Not carried into the M2 register. | Project | Medium | Medium | **Medium** | M1 plan: GitHub issues with assignees, review at each milestone, and a second reviewer per module. | Toqeer Ahmed | Medium / Medium (M1 R-06) | n/a (new in M3) | Medium / Medium / Medium | **Open** | Medium | Partial. Non-merge commit counts on this branch: toqeer-ahmed 36, mustajaab1 12, Hiba Zulfiqar 3 (51 in total). Test-first evidence came mostly from one member before M3 (`docs/sqa/GQM.md`, section 4). Issue tracking and per-module second review: no evidence yet. |
 | **RSK-019** | **Mastery or recommendation logic is wrong at boundaries (from M1 R-03).** | Product | Low | High | **Medium** | Boundary tests at 0.49, 0.50, 0.79 and 0.80 (`backend/tests/unit/test_mastery_policy.py`, TC-17-1). Determinism test for NFR-10. Thresholds kept in `MasteryPolicy`. | Toqeer Ahmed | Medium / High (M1 R-03) | n/a (new in M3) | Low / High / Medium | **Mitigated** | Low | Effective for the tested boundaries. The tests pass in the full suite run. |
-| **RSK-020** | **Too little time for testing (from M1 R-04).** | Project | Low | High | **Medium** | Tests written with each module. CI runs on all branches (`68e85a4`). Coverage gate in CI. | Toqeer Ahmed | High / High (M1 R-04) | n/a (new in M3) | Low / High / Medium | **Mitigated** | Low | Effective so far. Final suite: 489 passing tests and 95% line coverage (see Section 4). CI history: `docs/sqa/GQM.md`, section 3. |
+| **RSK-020** | **Too little time for testing (from M1 R-04).** | Project | Low | High | **Medium** | Tests written with each module. CI runs on all branches (`68e85a4`). Coverage gate in CI. | Toqeer Ahmed | High / High (M1 R-04) | n/a (new in M3) | Low / High / Medium | **Mitigated** | Low | Effective so far. Final suite: 493 passing tests and 95% line coverage (see Section 4). CI history: `docs/sqa/GQM.md`, section 3. |
 | **RSK-021** | **Default threshold values give poor recommendations on real quiz data (from M1 R-09).** | Product | Medium | Low | **Low** | Thresholds are in `MasteryPolicy` and can be tuned without code changes. The values are stated as initial values in the report (assumption A-07). | Toqeer Ahmed | Medium / Low (M1 R-09) | n/a (new in M3) | Medium / Low / Low | **Open**. Quality is not validated on real data. | Low | Partial. Boundary tests pass (RSK-019). Validation on real quiz data: no evidence yet. M3 report, section 4.1 states the same gap. |
 
 ---
@@ -93,7 +93,7 @@ Accepted prototype risk (not renumbered): **SEC-RSK-001** (open registration rol
 
 ## 4. Evaluation Basis
 
-- **Test count**: 489 passing tests (`pytest tests -q -p no:cacheprovider` in `backend/`).
+- **Test count**: 493 passing tests (`pytest tests -q -p no:cacheprovider` in `backend/`).
 - **Line coverage**: 95%.
 - **Historic values** (for reference only): 260 tests (local M2 hardening), 374 (M2 main, `c03d184`), 429 (PR #5, `c34d02e`), 440 (PR #6, `f60c1d4`). Coverage was 94% at each of these points.
 

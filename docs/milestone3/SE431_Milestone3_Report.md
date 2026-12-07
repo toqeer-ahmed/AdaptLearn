@@ -5,7 +5,7 @@
 | Course | SE431 Software Quality Assurance, Milestone 3 |
 | Project | AdaptLearn, adaptive learning and assessment platform |
 | Repository | https://github.com/toqeer-ahmed/AdaptLearn |
-| Baseline | `main` after PR #11 (final). Final code measured at `2bea4a9` (PR #10) |
+| Baseline | `main` after PR #11 (final). Final code measured at `2bea4a9` (PR #10). FND-006 and DEF-M3-003 fixes (PR #14) measured at `fdbdb31` |
 | Team | Toqeer Ahmed (SQA lead), Mustajaab Ul Fida Qadri (test coordinator), Hiba Zulfiqar (configuration management lead) |
 | Date | 7 December 2026 |
 
@@ -56,10 +56,10 @@ The M1 report outlined an SQAP in its Section 8, when no code existed. Appendix 
 | Lint | `ruff check .`, zero errors (NFR-16) | Met |
 | Complexity | McCabe limit 10 through Ruff C90 in CI | Met, with no per-file ignores (removed in `2bea4a9` after R3 and R4) |
 | Coverage | Pytest `--cov-fail-under=60` in CI | Met (95% measured) |
-| Frontend | Oxlint, `npm test`, production build | Met |
+| Frontend | Oxlint, `npm test` (16 tests), production build | Met |
 | Architecture | AST tests for engine isolation and router layering | Met (12 tests passed) |
 | Open S1 defects | Zero | Met (FND-35 fixed in M3) |
-| Open S2 defects | Zero | Not met (nine open in the defect log, including DEF-M3-002 / CAPA-M3-08) |
+| Open S2 defects | Zero | Not met (eight open in the defect log, all S2, including DEF-M3-002 / CAPA-M3-08) |
 | Load and usability | NFR-01, 02, 12, 13 verified | Not met (not executed) |
 
 Roles follow SQAP 4.1: each module has a reviewer who did not write it. The SQA lead also authors M3 and M5, and this limited independence is disclosed.
@@ -78,11 +78,11 @@ The full record is `docs/sqa/test_execution_report.md`, the final report by Must
 
 | Check | Result |
 | :--- | :--- |
-| Backend tests (`pytest tests -q --cov=app`) | 489 passed, 0 failed |
-| Line coverage over `backend/app` | 95% (2,984 statements) |
+| Backend tests (`pytest tests -q --cov=app`) | 493 passed, 0 failed (`fdbdb31`) |
+| Line coverage over `backend/app` | 95% (2,994 statements, `fdbdb31`) |
 | `ruff check .` | All checks passed |
 | Architecture tests | 12 passed |
-| Frontend: Oxlint, `npm test`, `vite build` | 0 issues, 4 passed, built |
+| Frontend: Oxlint, `npm test`, `vite build` | 0 issues, 16 passed, built |
 | CI on PR #6 branch push (`f60c1d4`) | Passed |
 | MyPy 2.4.1 (`mypy app`) | 81 errors, deferred (CAPA-M3-07) |
 
@@ -155,8 +155,9 @@ The programme is in `docs/sqa/GQM.md`, owned by Toqeer Ahmed, with data collecte
 | M3 integration (PR #5) | `c34d02e` | 429 / 429 | 94% (2,887) |
 | M3 quality work (PR #6) | `f60c1d4` | 440 / 440 | 94% (2,936) |
 | M3 final (R3, R4 merged) | `2bea4a9` | 489 / 489 | 95% (2,984) |
+| FND-006 and DEF-M3-003 fixes (PR #14) | `fdbdb31` | 493 / 493 | 95% (2,994) |
 
-CI from 20 November to 7 December: 32 runs, 27 succeeded, 1 failed (fixed by `fb4d3c5`), 4 in progress when collected. The completed-run success rate is 96% (27 of 28).
+CI from 20 November to 7 December: 41 runs, 40 succeeded, 1 failed (fixed by `fb4d3c5`), counted on 7 Dec before PR #14 was pushed. The success rate is 98% (40 of 41).
 
 **Q2: complexity and layering**
 
@@ -171,29 +172,29 @@ CI from 20 November to 7 December: 32 runs, 27 succeeded, 1 failed (fixed by `fb
 
 **Q3: Fagan disposition (40 findings on `c03d184`: 13 S1, 24 S2, 3 S3)**
 
-| Disposition | End of M2 | At M3 |
+| Disposition | End of M2 | At M3 (after FND-006 fix) |
 | :--- | :---: | :---: |
-| Fixed and verified | 7 | 9 |
+| Fixed and verified | 7 | 10 |
 | Partially fixed | 1 | 3 |
 | Accepted risk | 1 | 1 |
 | Needs clarification | 1 | 1 |
-| Open | 30 | 26 |
+| Open | 30 | 25 |
 
 **Q3: test-first ratio**
 
 | Period | Implementation commits | Preceded by failing test or gate | Ratio |
 | :--- | :---: | :---: | :---: |
 | Before M3 (all members) | 18 | 4 | 22% |
-| M3 (Toqeer Ahmed, Mustajaab Ul Fida Qadri, Hiba Zulfiqar) | 7 (5 Toqeer, R3, R4) | 7 | 100% |
+| M3 (Toqeer Ahmed, Mustajaab Ul Fida Qadri, Hiba Zulfiqar) | 10 (5 Toqeer original, R3, R4, FND-006 fix, 2 frontend fixes) | 10 (7 test-first, 1 gate-first, 2 characterization-test commits) | 100% |
 
 ### 3.2 Interpretation
 
-1. **Verification.** Tests rose from 260 to 489 while coverage held at 94% to 95%, as statements grew about 47% (2,027 to 2,984). Coverage does not prove test strength, and load and usability are unverified.
+1. **Verification.** Tests rose from 260 to 493 while coverage held at 94% to 95%, as statements grew about 48% (2,027 to 2,994). Coverage does not prove test strength, and load and usability are unverified.
 2. **Maintainability.** The complexity gate caught a regression on its first day (`setup_exception_handlers` reached 11 during the R5 fix). Both complexity hotspots are now done: R3 (17 to 1) and R4 (19 to 2). No function is over McCabe 10. Layering violations fell from three to zero and are enforced by an AST test.
-3. **Defects.** Dynamic testing found a defect that static analysis and inspection missed. All 26 open findings are S2 or S3. FND-35 (S1) closed in M3.
+3. **Defects.** Dynamic testing found three defects that the audit and inspection had missed or misreported: the failure-injection defect; FND-006, which the M3 audit had wrongly listed as fixed and which the demo rehearsal found; and DEF-M3-003, a frontend and API field-name mismatch found in the browser rehearsal. All three are closed. All 25 open Fagan findings are S2 or S3. FND-35 (S1) closed in M3. Lesson: a claim in a document is accepted only when a test or a run backs it.
 4. **Process.** Test-first discipline rose from 22% to 100%, but before M3 only one member's commits show it. This is a recorded process risk.
 
-*Data note:* an earlier GQM draft said "28 open" in its action list. It was corrected to 26 to match its table and the M3 audit.
+*Data note:* an earlier GQM draft said "28 open" in its action list. It was corrected to 26 to match its table and the M3 audit. After the FND-006 fix the count is 25 in every document.
 
 ---
 
@@ -243,31 +244,31 @@ The audit is `docs/sqa/M3_final_audit.md`. Toqeer Ahmed wrote it and also author
 
 | Status | M2 carried over | Raised in M3 | Total |
 | :--- | :---: | :---: | :---: |
-| Closed (fix plus passing test, or verified setting) | 6 | 6 | 12 |
+| Closed (fix plus passing test, or verified setting) | 7 | 7 | 14 |
 | Partially closed | 0 | 1 | 1 |
-| Retained open, with justification | 3 | 2 | 5 |
+| Retained open, with justification | 2 | 2 | 4 |
 
-Counts are by register row (18 rows). The partially closed item is CAPA-M3-06 (CI, unpinned `requirements.txt`). Retained-open items are CAPA-FND-006, -007/008/011, -009/010/012, and CAPA-M3-07 (MyPy, deferred without runtime impact) and -08 (error disclosure). CAPA-M3-04 (complexity) is closed: R3 and R4 are done and the per-file ignores were removed in `2bea4a9`. CAPA-M3-09 (branch protection) was closed on 7 Dec 2026 by a GitHub rule requiring both CI checks. CAPA-FE-001 is closed on re-classification (the M2 report understated the live API use) and is to be confirmed at the demonstration rehearsal.
+Counts are by register row (19 rows). The partially closed item is CAPA-M3-06 (CI, unpinned `requirements.txt`). CAPA-FND-006 is now closed. The M3 audit had wrongly said it was handled; the demo rehearsal found it; fixed in `fdbdb31` (PR #14). CAPA-M3-10 (frontend and API field-name drift, DEF-M3-003) is closed. Retained-open items are CAPA-FND-007/008/011, -009/010/012, CAPA-M3-07 (MyPy, deferred without runtime impact) and CAPA-M3-08 (error disclosure). CAPA-M3-04 (complexity) is closed: R3 and R4 are done and the per-file ignores were removed in `2bea4a9`. CAPA-M3-09 (branch protection) was closed on 7 Dec 2026 by a GitHub rule requiring both CI checks. CAPA-FE-001 is closed on re-classification (the M2 report understated the live API use) and is to be confirmed at the demonstration rehearsal.
 
 ### 5.2 Fagan findings, final disposition (40)
 
 | Disposition | M2 | M3 |
 | :--- | :---: | :---: |
-| Fixed and verified | 7 | 9 |
+| Fixed and verified | 7 | 10 |
 | Partially fixed | 1 | 3 |
 | Accepted risk | 1 | 1 |
 | Needs requirement clarification | 1 | 1 |
-| Retained open with justification | 30 | 26 |
+| Retained open with justification | 30 | 25 |
 
-The 26 retained items are S2 or S3, with none at S1. The reconciliation was desk-based, and no formal inspection meeting was held.
+The 25 retained items are S2 or S3, with none at S1. The reconciliation was desk-based, and no formal inspection meeting was held.
 
 ### 5.3 Documentation versus repository
 
-The audit checked M2 claims against the repository. Corrected or resolved: a non-existent `engine/exceptions.py`; course and learning-path files present only on `main` until PR #5; stale test counts in the RTM and risk register. Re-classified: the assessment view, which calls the live API. Not resolved: the MyPy claim of zero issues, now 81 (CAPA-M3-07).
+The audit checked M2 claims against the repository. Corrected or resolved: a non-existent `engine/exceptions.py`; course and learning-path files present only on `main` until PR #5; stale test counts in the RTM and risk register. Re-classified: the assessment view, which calls the live API. Not resolved: the MyPy claim of zero issues, now 81 (CAPA-M3-07). Corrected after the demo rehearsal: the audit said FND-06 (recommendations ignoring the student) was handled through `get_recommendations_for_viewer`. That was false. The rehearsal found it, and it is fixed in `fdbdb31` (PR #14). The lesson: a document claim counts only when a test or an end-to-end run backs it.
 
 ### 5.4 Final quality status
 
-The audit reports that the M3 gates are met for tests (489 passed), coverage (95%), lint, complexity (no per-file ignores), layering, S1 defects and CI. It is fit for academic M3 submission. It is not production-ready.
+The audit reports that the M3 gates are met for tests (493 passed), coverage (95%), lint, complexity (no per-file ignores), layering, S1 defects and CI. It is fit for academic M3 submission. It is not production-ready.
 
 ---
 
@@ -286,7 +287,7 @@ The RTM is `docs/sqa/requirements_traceability_matrix.md`, owned by Hiba Zulfiqa
 | CI on every branch | `68e85a4`. Earlier CI ran only on `main` (CAPA-M3-01) |
 | Integration | PR #5 (`feature/m3-integration`), 14 conflicts resolved |
 | Quality work | PR #6 (`feature/m3-quality-refactor`), head `f60c1d4` |
-| Final build | PR #7 (final reports, README and architecture refresh), PR #8 (R4), PR #9 (R3), PR #10 (complexity ignores removed, `2bea4a9`), PR #11 (final risk register and RTM) |
+| Final build | PR #7 (final reports, README and architecture refresh), PR #8 (R4), PR #9 (R3), PR #10 (complexity ignores removed, `2bea4a9`), PR #11 (final risk register and RTM), PR #14 (FND-006 and DEF-M3-003 fixes, `fdbdb31`) |
 
 Baselines: `c03d184` is the external review commit (PRs #1 to #4, M1, M2 and M4 integrated). `c34d02e` is the M3 integration baseline after PR #5. `f60c1d4` is the PR #6 head. `2bea4a9` is the final code build (PR #10).
 
@@ -296,8 +297,10 @@ Defects are recorded in `docs/sqa/defect_log.md` (IEEE 1044) and closed through 
 
 - **FND-35** (S1, `/auth/me` returned a profile for a missing user): RED test `b0138ae`, fix `f60c1d4`, test `TestFND35AuthMeMissingUser`.
 - **Failure-injection defect** (plain-text 500 on database lock): strict xfail `32176c1`, fix `c73215d`, CAPA-M3-05.
+- **FND-06** (S2, recommendations ignored the student): found in the demo rehearsal, although the M3 audit had said it was fixed. RED `47452fe`, fix `fdbdb31` (PR #14), `tests/unit/test_personalized_recommendations.py`, CAPA-FND-006.
+- **DEF-M3-003** (S2, frontend read field names the APIs do not return): found in the browser demo rehearsal. RED `ef044df`, `b21fa39`; fix `ae04c71`, `ccc01b7`; CAPA-M3-10.
 
-The defect log was refreshed in PR #12 (Mustajaab Ul Fida Qadri). DEF-FND-035 is Closed. The failure-injection defect is logged as DEF-M3-001 (Closed), and CAPA-M3-08 is logged as DEF-M3-002 (Open). The open rows DEF-FND-006 to 012 name planned regression tests that are not written yet.
+The defect log was refreshed in PR #12 (Mustajaab Ul Fida Qadri). DEF-FND-035 is Closed. The failure-injection defect is logged as DEF-M3-001 (Closed), and CAPA-M3-08 is logged as DEF-M3-002 (Open). The open rows DEF-FND-007 to 012 name planned regression tests that are not written yet. DEF-FND-006 and DEF-M3-003 are CLOSED.
 
 ### 6.4 Branch protection
 
@@ -347,6 +350,7 @@ R3 and R4 are done. Their evidence is in `docs/sqa/refactoring/R3_submit_quiz_at
 - **No load or usability testing.** NFR-01, NFR-02, NFR-12 and NFR-13 are not verified. No harness was built.
 - **SQLite only.** PostgreSQL was not tested (RSK-001).
 - **MyPy 81 errors.** The M2 report claimed zero. The migration to `Mapped[...]` is deferred.
+- **Audit claim corrected by execution.** The M3 audit said FND-06 was handled. Document review did not catch this. The demo rehearsal, an end-to-end run, did.
 - **Stale records (resolved).** The RTM and risk register were refreshed in PR #11, and the test execution report and defect log in PR #12.
 - **Coverage gate.** CI enforces 60%. The NFR-17 target is 80%. Measured coverage is 95%.
 - **Branch protection.** Required CI checks are enforced on `main`, but no review approval is required and administrators are not bound.
@@ -356,4 +360,4 @@ R3 and R4 are done. Their evidence is in `docs/sqa/refactoring/R3_submit_quiz_at
 
 ### Open items before final merge
 
-None. All owner deliverables were merged (PRs #8 to #12).
+None. All owner deliverables were merged (PRs #8 to #12). Before submission, confirm that fix PR #14 (FND-006, DEF-M3-003) is merged.

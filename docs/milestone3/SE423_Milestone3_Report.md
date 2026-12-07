@@ -6,7 +6,7 @@
 | Course | Software Construction and Development (SE423) |
 | Project | AdaptLearn: Adaptive Learning and Assessment Platform |
 | Repository | https://github.com/toqeer-ahmed/AdaptLearn |
-| Branch and baseline | `main` after PR #11 (final). Final code measured at `2bea4a9` (PR #10). |
+| Branch and baseline | `main` after PR #11 (final). Final code measured at `2bea4a9` (PR #10). Fixes for FND-006 and DEF-M3-003 (PR #14) measured at `fdbdb31`. |
 | Date | 7 December 2026 |
 
 ### Team
@@ -77,15 +77,18 @@ Post-merge integration checks recorded for this milestone are: 429 tests passing
 | After R1, R2, R5 | `c73215d` | 439 | 94% |
 | PR #6 head | `f60c1d4` plus M3 documentation | 440 | 94% (2,936 statements) |
 | Final build (R3 and R4 merged) | `2bea4a9` | 489 | 95% (2,984 statements) |
+| FND-006 fix (PR #14) | `fdbdb31` | 493 | 95% (2,994 statements) |
+
+The `fdbdb31` row is the current figure. Earlier rows are kept as the history of the build.
 
 ### 2.2 Core-logic coverage
 
-| Module or file | Line coverage (final, `2bea4a9`) |
+| Module or file | Line coverage (`2bea4a9`; `adaptive_service` on `fdbdb31`) |
 | :--- | :---: |
 | `mastery_policy` (engine) | 97% |
 | `recommendation_strategy` (engine) | 98% |
 | `mastery_calculator` (engine) | 95% |
-| `adaptive_service` | 94% |
+| `adaptive_service` | 96% (`fdbdb31`; 94% on `2bea4a9`) |
 | `auth_service` | 95% |
 | `analytics_service` | 100% |
 | `progress_service` | 98% |
@@ -93,7 +96,9 @@ Post-merge integration checks recorded for this milestone are: 429 tests passing
 | `course_service` | 91% |
 | `quiz_service` | 92% |
 
-The CI gate requires at least 60% line coverage across `app/`. The measured value is 95% (2,984 statements, 489 tests passing, 0 failed).
+The CI gate requires at least 60% line coverage across `app/`. The measured value on `fdbdb31` is 95% (2,994 statements, 493 backend tests passing, 0 failed). On `2bea4a9` it was 489 tests and 2,984 statements. Frontend `npm test` gives 16 passed.
+
+**Honest note on one changed test.** The FND-006 fix (`fdbdb31`) changed one existing test, `test_get_recommendations_tc_18_3_scenario` in `backend/tests/integration/test_adaptive_api.py`. The old test relied on the defect: it showed stored course-level mastery to student 101. It now gives student 101 real responses (5 Easy answers per topic). The expected TC-18-3 scores and order are unchanged. The change is recorded in `docs/sqa/test_execution_report.md` (addendum).
 
 ### 2.3 Test categories
 
@@ -104,7 +109,7 @@ The CI gate requires at least 60% line coverage across `app/`. The measured valu
 | Architecture (AST) | `backend/tests/architecture/test_layers.py` (12 tests) | Engine isolation (NFR-05) and router boundaries (no repository or model imports in `app/api/`) |
 | Concurrency | `backend/tests/integration/test_concurrency.py` (5 tests) | Parallel enrolment, submission and statistics updates (section 4) |
 | Failure injection | `backend/tests/integration/test_failure_injection.py` (6 test functions, 7 collected cases because one is parametrized) | Database and token failure scenarios (section 4) |
-| Frontend node tests | `frontend/` (`npm test`) | 4 tests passing |
+| Frontend node tests | `frontend/` (`npm test`) | 16 tests passing (4 auth client, 4 progress view, 5 analytics view, 3 health view; was 4 before DEF-M3-003) |
 
 ### 2.4 Red-green evidence
 
@@ -198,6 +203,8 @@ FastAPI runs synchronous endpoints in a worker thread pool, so the design must h
 | Concurrent enrolment and settings upserts failed on check-then-insert (`IntegrityError`) | Concurrency audit | Idempotent catch-and-rollback | `1725d8b` |
 | Database lock during authentication returned plain-text `500` | Failure injection (`test_database_lock_during_authentication_returns_json_envelope`), committed as `xfail` | JSON envelope handlers for database and unhandled errors (R5) | `32176c1`, `c73215d` |
 | `/auth/me` synthesised a profile for a deleted user (FND-35) | Fagan finding FND-35, test first | Reject the request instead of synthesising a profile | `b0138ae`, `f60c1d4` |
+| Recommendations ignored the student (FND-06, FR-18) | Demo rehearsal. The M3 audit had wrongly listed it as fixed | Test first (4 tests). `get_recommendations` uses the student's own mastery | `47452fe`, `fdbdb31` (PR #14) |
+| Frontend read field names the progress and analytics APIs do not return (DEF-M3-003) | Browser demo rehearsal | Test first (12 frontend tests). Field mapping moved into `progressView.js`, `analyticsView.js` and `healthView.js` (the health badge checked `ok` while the API returns `healthy`) | `ef044df`, `b21fa39`, `99d1920`, `ae04c71`, `ccc01b7`, `111ce2a` |
 
 ---
 
@@ -219,11 +226,10 @@ Statistics are for runs from 20 November to 7 December 2026, collected at the ti
 
 | Measure | Value |
 | :--- | :---: |
-| Total runs | 32 |
-| Successful | 27 |
+| Total runs (to 7 Dec, before PR #14) | 41 |
+| Successful | 40 |
 | Failed (fixed) | 1 (21 November, fixed in `fb4d3c5`) |
-| In progress at collection | 4 |
-| Success rate of completed runs | 27 of 28 (96%) |
+| Success rate | 40 of 41 (98%) |
 
 Screenshots of the run history and links to individual runs are to be attached in the appendix.
 
@@ -286,7 +292,7 @@ The documents below exist in the repository. The README and the architecture ove
 
 | Document | Path | M3 status |
 | :--- | :--- | :--- |
-| Project README and setup guide | `README.md` | Refreshed in PR #7. Final figures: 489 tests, 95% coverage |
+| Project README and setup guide | `README.md` | Refreshed in PR #7 (489 tests then). Final figures after the FND-006 fix: 493 backend tests, 95% coverage |
 | Contribution guide | `CONTRIBUTING.md` | Present |
 | AI rules | `AGENTS.md` | Present |
 | Architecture overview | `docs/architecture_overview.md` | Refreshed in PR #7. R3 and R4 done |
@@ -311,7 +317,9 @@ The following statements in the Milestone 2 report or in other documents were ch
 | MyPy reports 0 issues | MyPy 2.4.1 reports 81 errors (legacy `Column()` typing). Deferred under CAPA-M3-07 |
 | Three concrete strategies and three creators, plus `RecommendationStrategyFactory` | One concrete strategy and one concrete creator exist. The factory is implemented as functions (`get_strategy_creator`, `get_recommendation_strategy`) |
 | Module 1 endpoints are pending merge to `main` | Merged in PR #1 to PR #5 |
-| `README.md` states 246 tests and `architecture_overview.md` states 87 | Current count is 489 (final, `2bea4a9`) |
+| `README.md` states 246 tests and `architecture_overview.md` states 87 | Current count is 493 (`fdbdb31`) |
+| M3 audit said FND-06 was handled (students get their own recommendations) | False. Found in the demo rehearsal | Fixed in `fdbdb31` (PR #14). CAPA-FND-006 closed |
+| Quiz page described mastery in a way the rule does not support ("Bayesian-style") | Mastery is a difficulty-weighted rule | Wording corrected to "difficulty-weighted" in `b31ddb6` |
 
 ---
 
@@ -350,13 +358,14 @@ The frontend views are authored in commit `7d6a7c4` by `toqeer-ahmed`. Any membe
 2. The frontend has no screens for course, enrolment, topic or learning-path management.
 3. MyPy reports 81 errors (CAPA-M3-07, deferred).
 4. No load or usability tests exist for NFR-01, NFR-02, NFR-12 and NFR-13.
-5. The Fagan inspection recorded 40 findings: 9 fixed, 3 partially fixed, 1 accepted, 1 awaiting clarification and 26 open. None is severity S1. The inspection was desk-based; no formal Fagan meeting was held.
+5. The Fagan inspection recorded 40 findings: 10 fixed, 3 partially fixed, 1 accepted, 1 awaiting clarification and 25 open. None is severity S1. The inspection was desk-based; no formal Fagan meeting was held.
+6. Eight S2 defects are open in the defect log: DEF-FE-001, DEF-FND-007 to DEF-FND-012, and DEF-M3-002. Closed in the last update: DEF-FND-006 (found in the demo rehearsal) and DEF-M3-003 (frontend and API field names, found in the browser demo rehearsal).
 
 ---
 
 ## Appendix A — CI run evidence (screenshots attached in PDF)
 
-[Placeholder. Screenshots of the 32 CI runs and links to the individual runs are to be attached in the PDF version of this report.]
+[Placeholder. Screenshots of the 41 CI runs and links to the individual runs are to be attached in the PDF version of this report.]
 
 ---
 

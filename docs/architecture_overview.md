@@ -153,5 +153,5 @@ The architecture rules are AGENTS.md Rule 2. They are enforced by `backend/tests
 - **Complexity gate.** `backend/pyproject.toml` sets Ruff `C90` with `max-complexity = 10` (`747587d`). The temporary per-file ignores for `quiz_service.py` and `learning_path_service.py` were removed in `2bea4a9`, after R3 (`submit_quiz_attempt`, 17 to 1) and R4 (`get_learning_path`, 19 to 2) were merged. No function is over McCabe 10.
 - **CI.** `.github/workflows/ci.yml` runs on all branches and on pull requests into `main`. It runs `ruff check .`, `pytest` with a 60% coverage gate, and the frontend `oxlint`, `npm test` and `npm run build` steps (`68e85a4`).
 - **Authentication fix.** `/auth/me` rejects a token whose user no longer exists instead of synthesising a profile (FND-35, `f60c1d4`).
-- **Measured result.** 489 tests passing and 95% line coverage (2,984 statements) on the M3 final build (`2bea4a9`, 7 December 2026).
+- **Measured result.** 493 backend tests passing and 95% line coverage (2,994 statements) on `fdbdb31`, after the FND-006 fix (7 December 2026). The M3 build before that fix had 489 tests (`2bea4a9`).
 - **Open items.** MyPy reports 81 deferred errors (CAPA-M3-07). Services that raise `HTTPException` or import ORM models (section 3 and section 6) remain.
