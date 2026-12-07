@@ -62,7 +62,7 @@ The audit reviewed every earlier quality finding source against the final build:
 | CAPA-M3-06 | FND-36: CI lacked lint and coverage | The original workflow only ran pytest and build | CI has ruff, a coverage gate of 60%, oxlint and frontend tests (`68e85a4`) | Gates are documented in SQAP §4.3. Unpinned `requirements.txt` remains | **Partially closed** |
 | CAPA-M3-07 | MyPy: 81 errors vs "0" claimed in the M2 report | Legacy `Column()` declarations, and the M2 claim was not re-run (it was "reported", not "verified") | None yet | Report provenance rule: only claims re-run in the same session are labelled "verified" | **Retained-Open**: migration to `Mapped[...]` deferred post-M3, with no runtime impact |
 | CAPA-M3-08 | Quiz submission error `detail` includes the raw exception text (`{exc!s}`), so internal details are disclosed (failure-injection observation) | The handler formats the exception into the client message | Owner Mustajaab, during or after R3: return a generic message and log details | The R5 envelope pattern is the reference | **Retained-Open** (S2, information disclosure) |
-| CAPA-M3-09 | `main` has no branch protection, so the CI gate is not technically enforced (GitHub API) | Repository created without protection rules | Proposed: require both CI checks before merge | SQAP §6.3 deviation | **Retained-Open** pending owner decision |
+| CAPA-M3-09 | `main` has no branch protection, so the CI gate is not technically enforced (GitHub API) | Repository created without protection rules | Branch protection on `main` requiring both CI checks (GitHub API, 7 Dec 2026) | Review approval and admin enforcement not required; recorded in SQAP §6.3 | **Closed** |
 
 ### 3.3 Fagan findings, final disposition (40)
 
@@ -89,5 +89,5 @@ The 26 retained items are S2 or S3. None is S1. They are grouped in [fagan_findi
 ## 5. Final quality status
 
 - **Meets M3 gates:** all tests pass (440), coverage 94% (≥ 60% required), lint and complexity gates in CI, layering enforced, no open S1 defects, refactoring evidence for R1, R2 and R5, CI green.
-- **Known open items (disclosed):** R3 and R4 refactorings (in progress by owners); 26 S2/S3 Fagan findings; MyPy typing debt; no load or usability testing (NFR-01, 02, 12, 13); SQLite only; no formal Fagan meeting; no branch protection.
+- **Known open items (disclosed):** R3 and R4 refactorings (in progress by owners); 26 S2/S3 Fagan findings; MyPy typing debt; no load or usability testing (NFR-01, 02, 12, 13); SQLite only; no formal Fagan meeting; branch protection does not require review approval.
 - **Conclusion:** the system is fit for academic M3 submission and demonstration. It is **not** production-ready, which is consistent with SQAP §5.1.3.
