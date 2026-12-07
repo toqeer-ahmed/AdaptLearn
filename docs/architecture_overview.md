@@ -1,251 +1,157 @@
 # AdaptLearn Architecture Overview
 
-> **Status**: Verified Milestone 2 Release Candidate Architecture<br>
-> **Last Updated**: November 21, 2026<br>
-> **Repository**: [https://github.com/toqeer-ahmed/AdaptLearn](https://github.com/toqeer-ahmed/AdaptLearn)<br>
-> **Baseline Commit**: `efeba33` (Working Tree Verification Snapshot)
+> **Status**: Milestone 3 final build<br>
+> **Last Updated**: 7 December 2026<br>
+> **Baseline**: `main` at `c34d02e` (PR #5, M1 + M2 + M4 + M3/M5 integration) plus PR #6 `feature/m3-quality-refactor` (head `f60c1d4`)
 
 ---
 
-## 1. System Vision & Context
+## 1. Context
 
-AdaptLearn is an adaptive education platform created for Software Quality Assurance (SE431) and Software Design & Architecture (SE423). The platform personalizes student learning paths, administers automated assessments, dynamically adjusts content difficulty based on demonstrated mastery, and delivers progress analytics to students and instructors.
-
----
-
-## 2. Implemented Architecture vs. Planned Target
-
-### 2.1 Currently Implemented Architecture (Milestone 2 Release Candidate)
-- **Decoupled Monorepo Structure**: Separate `frontend/` (React/Vite) and `backend/` (FastAPI) applications communicating over standardized RESTful JSON APIs.
-- **Frontend Architecture**:
-  - Interactive multi-view React 19 application with responsive custom CSS (supporting viewports down to 360px per NFR-13).
-  - 6 functional views: `StudentDashboard`, `InstructorAnalytics`, `AdaptiveSettings`, `AssessmentView`, `AuthView`, and `SystemHealth`.
-  - Reusable API client (`src/api/client.js`) with Bearer token injection and standardized error normalization.
-  - Persona Switcher Context (`src/context/AuthContext.jsx`) enabling instant switching between student, instructor, and unauthorized roles.
-  - Linted cleanly via Oxlint (0 warnings, 0 errors).
-- **Backend Architecture**:
-  - Layered architecture: `API Routers -> Services -> Repositories -> Storage; Services -> Engine`.
-  - **Pure Engine Isolation (NFR-05)**: The adaptive learning engine (`backend/app/engine/`) contains **zero** imports of web frameworks (`FastAPI`), ORMs (`SQLAlchemy`), or data validation libraries (`Pydantic`). Pure Python dataclasses, pure functions, and domain exceptions only.
-  - **Module 3 (Adaptive Learning Engine)**: Implemented with `MasteryCalculator`, `MasteryPolicy`, and Strategy-pattern `RecommendationStrategy`.
-  - **Module 5 (Progress Analytics & Dashboard)**: Implemented with `ProgressService` and `AnalyticsService`.
-  - **Data Access Layer**: `AdaptiveRepository` and `ProgressRepository` provide in-memory repository test doubles decoupling business logic from live databases.
-  - **Authentication & RBAC (NFR-04, NFR-05, NFR-06)**: Bearer token validation and multi-tenant authorization guarding student privacy and instructor course ownership.
-  - Centralized Pydantic configuration (`app/core/config.py`) and JSON exception handlers (`app/core/errors.py`).
-- **Testing & Verification**:
-  - **87 automated tests passing** (11 architecture tests, 50 unit tests, 23 integration tests, 3 core health tests).
-  - AST architecture scanner verifying engine boundary isolation.
-  - Static analysis clean: 0 Ruff errors, 0 MyPy issues.
-
-### 2.2 Planned Target Architecture (Post-M2 Roadmap)
-- Transition from in-memory repository doubles to persistent PostgreSQL tables using SQLAlchemy 2.0 ORM models (`app/models/`) and Alembic migrations (NFR-21).
-- Ingestion of teammate modules: Module 1 (Hiba - User & Course Management) and Module 2 (Mustajaab - Quiz & Assessment Engine) once merged to `main`.
-- Formal adoption of Change Requests CR-01 (Observer Pattern) and CR-02 (Background Report Job Concurrency) upon team sign-off.
-
-```
-┌────────────────────────────────────────────────────────────────────────┐
-│                   IMPLEMENTED SYSTEM TOPOLOGY (M2 RC1)                 │
-│                                                                        │
-│   ┌───────────────────────────┐         REST / JSON                    │
-│   │   React 19 Frontend       │ <─────────────────────────────┐        │
-│   │   (Vite, JS, Context API) │                               │        │
-│   │   - Student Dashboard     │                               │        │
-│   │   - Instructor Analytics  │ ──────────────────────────┐   │        │
-│   │   - Adaptive Settings     │    HTTP + Bearer Token    │   │        │
-│   │   - Assessment Preview    │                           ▼   │        │
-│   │   - Persona Switcher      │              ┌──────────────────────┐  │
-│   └───────────────────────────┘              │  FastAPI Backend     │  │
-│                                              │  (app/main.py)       │  │
-│                                              └──────────┬───────────┘  │
-│                                                         │              │
-│                                 ┌───────────────────────┴──────────┐   │
-│                                 ▼                                  ▼   │
-│                   ┌───────────────────────────┐      ┌───────────────┐ │
-│                   │ API Routers (app/api/v1/) │      │ Core & Auth   │ │
-│                   │ - adaptive.py             │      │ - auth.py     │ │
-│                   │ - progress.py             │      │ - errors.py   │ │
-│                   │ - analytics.py            │      │ - config.py   │ │
-│                   │ - health.py               │      └───────────────┘ │
-│                   └─────────────┬─────────────┘                        │
-│                                 ▼                                      │
-│                   ┌───────────────────────────┐                        │
-│                   │ Services (app/services/)  │                        │
-│                   │ - adaptive_service.py     │                        │
-│                   │ - progress_service.py     │                        │
-│                   │ - analytics_service.py    │                        │
-│                   └──────┬─────────────┬──────┘                        │
-│                          │             │                               │
-│            Pure Domain   │             │ Domain Data                   │
-│            Calls         ▼             ▼ Access                        │
-│   ┌───────────────────────────┐   ┌───────────────────────────┐        │
-│   │ Pure Python Engine        │   │ Repositories              │        │
-│   │ (app/engine/) [NFR-05]    │   │ (app/repositories/)       │        │
-│   │ - mastery_calculator.py   │   │ - adaptive_repository.py  │        │
-│   │ - mastery_policy.py       │   │ - progress_repository.py  │        │
-│   │ - recommendation_strategy │   │   [Decoupled In-Memory    │        │
-│   │   (Strategy Pattern)      │   │    Repository Doubles]    │        │
-│   └───────────────────────────┘   └─────────────┬─────────────┘        │
-│                                                 ▼                      │
-│                                   ┌───────────────────────────┐        │
-│                                   │ PostgreSQL Database       │        │
-│                                   │ [STATUS: PLANNED FOR M3]  │        │
-│                                   └───────────────────────────┘        │
-└────────────────────────────────────────────────────────────────────────┘
-```
+AdaptLearn is an adaptive education platform built for SE431 (Software Quality Assurance) and SE423 (Software Design & Architecture). It personalises learning paths, runs automated quizzes, adjusts recommendations from demonstrated topic mastery, and reports progress to students and instructors.
 
 ---
 
-## 3. Technology Stack Breakdown
+## 2. Layered Architecture
 
-| Layer | Component | Implemented Version | Target Specification | Status |
-| :--- | :--- | :--- | :--- | :---: |
-| **Frontend** | Framework & Bundler | React `19.3.1`, Vite `8.3.8` | React SPA with client-side views | **Verified** |
-| | Language & Styling | JavaScript (ESM, JSX), Vanilla CSS3 | Modular, responsive design down to 360px | **Verified** |
-| | State & Network | Context API, Reusable `client.js` | Bearer token interceptor, error parsing | **Verified** |
-| | Linter | Oxlint (`v1.94.0`) | Fast JSX linting; 0 errors, 0 warnings | **Verified** |
-| **Backend** | Web Framework | FastAPI `0.162.5` | RESTful API with version prefix `/api/v1` | **Verified** |
-| | Server | Uvicorn `0.54.0` | ASGI development and production server | **Verified** |
-| | Validation | Pydantic v2 (`2.14.4`), Settings (`2.15.0`)| Strict request/response DTO schemas | **Verified** |
-| | Error Handling | Centralized JSON handlers (`app/core/errors.py`)| Predictable error format `{success, error}` | **Verified** |
-| | Linter & Formatter | Ruff (`v0.16.3`) | PEP 8 style, import sorting, bugbear guards | **Verified** |
-| | Type Checking | MyPy (`v2.3.0`) | Strict static type annotations across app | **Verified** |
-| **Computational Engine**| Architecture | Pure Python Standard Library | Zero framework imports (NFR-05) | **Verified** |
-| | Algorithms | Difficulty-weighted sliding window | Deterministic mastery & recommendations | **Verified** |
-| **Persistence** | Database Engine | In-memory decoupled repository doubles | PostgreSQL 15+ (Relational) | **Planned** |
-| | ORM / Models | Abstract repository domain records | SQLAlchemy 2.0 ORM models | **Planned** |
-| | Migrations | Package markers initialized | Alembic versioned migrations | **Planned** |
-| **Testing** | Test Framework | Pytest `9.2.0`, HTTPX `0.28.1` | 87 automated tests (100% pass rate) | **Verified** |
-
----
-
-## 4. Architectural Layering & Responsibilities
-
-The backend enforces strict separation of concerns across four discrete layers:
-
-```
-backend/app/
-├── api/             --> [Layer 1: Web Routers / HTTP Presentation]
-├── core/            --> [Cross-Cutting: Auth, Config, Standard Errors]
-├── schemas/         --> [Data Transfer: Pydantic Validation Schemas]
-├── services/        --> [Layer 2: Business Rules & Workflow Orchestration]
-├── repositories/    --> [Layer 3: Data Access & Persistence Abstraction]
-├── engine/          --> [Domain Core: Pure Python Adaptive Engine (NFR-05)]
-└── models/          --> [Layer 4: Relational Domain Models - Planned]
-```
-
-### Layer 1: API / Presentation Layer (`app/api/`)
-- Solely handles HTTP routing, query/path parameter parsing, and status code assignment.
-- Enforces authentication and authorization dependencies (`require_role`, `get_current_user`).
-- Never executes database queries or business calculations directly.
-
-### Layer 2: Business Logic / Services (`app/services/`)
-- Orchestrates domain workflows: `AdaptiveService`, `ProgressService`, `AnalyticsService`.
-- Coordinates calls between repositories and the pure engine.
-- Assembles consolidated view models (e.g., student progress dashboards, instructor roster matrices).
-
-### Layer 3: Repository Layer (`app/repositories/`)
-- Encapsulates storage interactions behind typed repository methods.
-- Exposes typed domain dataclasses (`AttemptRecord`, `QuestionStatsRecord`).
-- Decouples business logic from SQL and database drivers, allowing 100% isolated unit and integration testing.
-
-### Pure Domain Core: Adaptive Learning Engine (`app/engine/`)
-- **Strictly Isolated (NFR-05)**: Zero imports of FastAPI, SQLAlchemy, or Pydantic.
-- `MasteryPolicy`: Evaluates score thresholds (`Weak`, `Developing`, `Proficient`, `Not Assessed`).
-- `MasteryCalculator`: Evaluates difficulty-weighted sliding window ($N$ responses).
-- `RecommendationStrategy`: Pluggable strategy ranking candidates prioritizing unmet prerequisites.
-
----
-
-## 5. Module Ownership & Cross-Module Interfaces
+The frontend (`frontend/`, React 19 and Vite) and the backend (`backend/`, FastAPI) are separate applications that communicate over REST JSON under `/api/v1`.
 
 ```mermaid
 flowchart TD
-    subgraph M1["Module 1: User & Course Management (Hiba)"]
-        AUTH["Auth & Sessions (FR-01, FR-02)"]
-        CRS["Course & Topic Management (FR-04..FR-07)"]
-    end
-
-    subgraph M2["Module 2: Quiz & Assessment Engine (Mustajaab)"]
-        QZ["Quiz & Question Authoring (FR-08..FR-10)"]
-        SUB["Attempt Submission & Grading (FR-11..FR-14)"]
-    end
-
-    subgraph M3["Module 3: Adaptive Learning Engine (Toqeer)"]
-        CALC["MasteryCalculator (FR-16)"]
-        POL["MasteryPolicy (FR-17)"]
-        PARAM["Adaptive Settings (FR-20)"]
-    end
-
-    subgraph M4["Module 4: Personalized Learning Paths (Hiba)"]
-        STRAT["RecommendationStrategy (FR-18, FR-19)"]
-        PATH["Prerequisite Graph Sequencing"]
-    end
-
-    subgraph M5["Module 5: Progress Analytics & Dashboard (Toqeer)"]
-        DASH["Student Progress Dashboard (FR-21)"]
-        HIST["Attempt History (FR-15)"]
-        ANL["Instructor Progress Analytics (FR-22..FR-24)"]
-    end
-
-    AUTH -.->|"Bearer Token"| DASH
-    AUTH -.->|"Bearer Token"| ANL
-    CRS -.->|"Topics & Prerequisites"| STRAT
-    SUB -->|"Attempt Responses"| CALC
-    CALC -->|"Topic Mastery Scores"| DASH
-    CALC -->|"Topic Mastery Scores"| ANL
-    STRAT -->|"Ordered Recommendations"| DASH
-    SUB -->|"Attempt Records"| HIST
+    FE["React SPA (frontend/src)"] -->|"REST JSON, Bearer token"| MAIN["FastAPI app (app/main.py)"]
+    MAIN --> RT["API routers (app/api/v1/endpoints/)"]
+    RT --> SVC["Services (app/services/)"]
+    SVC --> ENG["Pure engine (app/engine/)"]
+    SVC --> REPO["Repositories (app/repositories/)"]
+    REPO --> MOD["ORM models (app/models/)"]
+    MOD --> DB[("SQLite (adaptlearn.db)")]
+    CORE["Core: auth, config, errors, logging, security (app/core/)"] -.->|"auth dependencies"| RT
+    CORE -.->|"user lookup"| REPO
+    SVC -.->|"known deviation: direct model imports (section 3)"| MOD
 ```
+
+| Layer | Package | May call | Responsibility |
+| :--- | :--- | :--- | :--- |
+| Presentation | `app/api/v1/endpoints/` | Services only | HTTP routing, parameter parsing, status codes, auth dependencies |
+| Business logic | `app/services/` | Repositories, engine | Authorisation checks, workflow orchestration, response assembly |
+| Domain core | `app/engine/` | Standard library only | Mastery calculation, policy, recommendation strategies (NFR-05) |
+| Data access | `app/repositories/` | ORM models, SQLAlchemy | Persistence behind typed methods, returns dataclass records |
+| Persistence | `app/models/`, `app/db/` | SQLAlchemy | Table definitions, engine and session factory |
+| Cross-cutting | `app/core/`, `app/schemas/` | — | JWT auth, settings, error envelope, logging, Pydantic DTOs |
 
 ---
 
-## 6. Request-Response Flow (Example: Assessment to Analytics Pipeline)
+## 3. Rule Enforcement
 
-```mermaid
-sequenceDiagram
-    autonumber
-    actor Student
-    participant API as FastAPI Router (progress.py / adaptive.py)
-    participant Auth as Auth Dependency (auth.py)
-    participant Serv as AdaptiveService / ProgressService
-    participant Eng as MasteryCalculator (Engine / NFR-05)
-    participant Repo as ProgressRepository & AdaptiveRepository
-    actor Instructor
+The architecture rules are AGENTS.md Rule 2. They are enforced by `backend/tests/architecture/test_layers.py`, which parses source with Python's `ast` module, so comments and docstrings are ignored.
 
-    Student->>API: POST /courses/101/recalculate-mastery (Answers payload)
-    API->>Serv: recalculate_attempt_mastery(request)
-    Serv->>Repo: append_student_response(...)
-    Serv->>Eng: calculate_mastery(responses)
-    Eng-->>Serv: TopicMasteryResult (score, level)
-    Serv-->>API: Updated Topic Masteries
-    API-->>Student: HTTP 200 OK
+- **Engine isolation (NFR-05).** Every `app/engine/*.py` file is scanned for imports of `fastapi`, `starlette`, `uvicorn`, `sqlalchemy`, `alembic`, `pydantic`, `pydantic_settings`, `httpx`, `requests`, `aiohttp`, `urllib.request`, `http.client`, `app.api`, `app.services`, `app.repositories` or `app.domain`. Relative imports that escape the package are also rejected.
+- **Router boundary (FND-29).** No file under `app/api/` may import `app.repositories` or `app.models`.
 
-    Student->>API: GET /courses/101/progress (with Bearer Token)
-    API->>Auth: get_current_user (Validates token)
-    API->>Serv: get_student_progress(student_id, course_id)
-    Serv->>Repo: get_student_topic_responses(...)
-    Serv->>Eng: RecommendationStrategy.recommend(...)
-    Eng-->>Serv: Ordered Recommendations + Pedagogical Rationales
-    Serv-->>API: Consolidated Dashboard Payload
-    API-->>Student: HTTP 200 OK (Completion %, Topics, Recs, History)
+**Not enforced by tests (known deviation):** Services are allowed to call repositories and the engine only, but two services import ORM models or the session factory directly:
 
-    Instructor->>API: GET /courses/101/analytics/mastery-distribution
-    API->>Auth: require_role("Instructor") & Verify Course Ownership
-    API->>Serv: get_mastery_distribution(course_id)
-    Serv->>Repo: get_course_enrolled_students(...)
-    Serv-->>API: Student Counts per Level per Topic (FR-23)
-    API-->>Instructor: HTTP 200 OK
-```
+- `app/services/course_service.py` imports `CourseModel` and `TopicModel` from `app/models/course.py`.
+- `app/services/quiz_service.py` imports `SessionLocal` from `app/db/session.py` and several models from `app/models/`.
+
+`app/core/auth.py` also imports `get_user_repository`. This is a deliberate dependency for authentication, not a router import.
 
 ---
 
-## 7. Rubric Design Patterns & SOLID Compliance
+## 4. Module-to-Package Map
 
-1. **Strategy Pattern (Behavioral)**: `RecommendationStrategy` interface with concrete `RuleBasedRecommendationStrategy`. Tested for dynamic runtime interchangeability.
-2. **Repository Pattern (Structural)**: Abstract repository doubles isolating domain logic from physical storage engines.
-3. **Dependency Injection**: Used across all API controllers to inject repositories and domain services via FastAPI dependencies.
-4. **SOLID Principles**:
-   - **SRP**: Single responsibility per class across engine, services, and repositories.
-   - **OCP**: Recommendation algorithms extensible via pluggable registry.
-   - **LSP**: Strategy implementations adhere to common polymorphic contract.
-   - **ISP**: Clean domain dataclasses without fat ORM coupling.
-   - **DIP**: High-level services depend on abstract repository interfaces.
+| Module (owner) | Routers | Services | Repositories | Models | Schemas / engine |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **M1** User & Course Management (Hiba) | `endpoints/auth.py`, `endpoints/courses.py` | `auth_service.py`, `course_service.py` | `user_repository.py`, `course_repository.py` | `user.py`, `course.py` | `schemas/auth.py`, `schemas/course.py`; `core/auth.py`, `core/security.py` |
+| **M2** Quiz & Assessment (Mustajaab) | `endpoints/quizzes.py` | `quiz_service.py` | `quiz_repository.py` | `quiz.py` | `schemas/quiz.py` |
+| **M3** Adaptive Engine (Toqeer) | `endpoints/adaptive.py` | `adaptive_service.py` | `adaptive_repository.py` | `adaptive.py` | `schemas/adaptive.py`; `engine/mastery_calculator.py`, `engine/mastery_policy.py`, `engine/recommendation_strategy.py` |
+| **M4** Personalized Learning Paths (Hiba) | `endpoints/learning_paths.py` | `learning_path_service.py` | uses `course_repository.py`, `adaptive_repository.py` | — | `schemas/learning_path.py`; `engine/recommendation_strategy.py` |
+| **M5** Progress & Analytics (Toqeer) | `endpoints/progress.py`, `endpoints/analytics.py` | `progress_service.py`, `analytics_service.py` | `progress_repository.py` | `progress.py` | `schemas/progress.py`, `schemas/analytics.py` |
+
+`endpoints/health.py` serves `/api/v1/health`. `app/main.py` serves `/` and `/health`.
+
+---
+
+## 5. Design Patterns
+
+**Factory Method (creational)** in `app/engine/recommendation_strategy.py`.
+- `RecommendationStrategyCreator` is the abstract creator. It declares `create_strategy()` and provides `recommend()`, which delegates to the product.
+- `RuleBasedStrategyCreator` is the only concrete creator.
+- The registry `STRATEGY_CREATORS` maps names to creators. `get_strategy_creator(name)` and `get_recommendation_strategy(name)` resolve them, and unknown names raise `ValueError`.
+- Rationale: services select a strategy by name and do not depend on concrete classes. A new strategy is added by registering it in the dictionary.
+- Used by `AdaptiveService.get_recommendations` and `LearningPathService`.
+
+**Strategy (behavioural)** in `app/engine/recommendation_strategy.py`.
+- `RecommendationStrategy` is the abstract strategy with `recommend()`. Its only concrete implementation is `RuleBasedRecommendationStrategy`, which ranks topics by unmet prerequisites and mastery level and attaches a rationale to each recommendation.
+- `ProgressService` instantiates `RuleBasedRecommendationStrategy` directly and does not use the factory. This is a current inconsistency.
+- The Milestone 2 reports mention `PrerequisiteFirst` and `MasteryBalanced` strategies. They are not in the code and are not part of the final build.
+
+**Repository (structural)** in `app/repositories/`.
+- `AdaptiveRepository`, `ProgressRepository`, `QuizRepository`, `CourseRepository` and `UserRepository` are SQLAlchemy-backed. Each has a `get_*_repository()` accessor.
+- Most repositories return typed dataclass records, such as `AttemptRecord`, `QuestionStatsRecord`, `QuizRecord` and `UserRecord`. `CourseRepository` is an exception: it returns `CourseModel` ORM rows, which `course_service.py` uses directly.
+- Rationale: services depend on repository methods rather than SQL, so they can be tested with substitute repositories. `QuizService` accepts repository arguments in its constructor for this purpose.
+
+**Dependency injection.** Routers receive services through FastAPI `Depends(get_*_service)` providers. Authentication and role checks are also dependencies: `get_current_user` and `require_role`.
+
+---
+
+## 6. Error-Handling Design
+
+- **Envelope.** `app/core/errors.py` (`setup_exception_handlers`, registered in `app/main.py`) returns `{"success": false, "error": {"code": <int>, "message": ..., "details": [...]}}`. `details` appears only for validation errors.
+- **Handlers.**
+  - `StarletteHTTPException` returns its status code and `detail`.
+  - `RequestValidationError` returns 422 with normalised error details.
+  - `SQLAlchemyError` returns a generic 500 message and logs the exception class server-side (R5).
+  - Any other `Exception` returns the same generic 500 and logs the traceback server-side (NFR-14).
+- **Authorisation errors.** `AdaptiveService`, `AnalyticsService` and `ProgressService` raise `PermissionError`. The routers in `adaptive.py`, `analytics.py` and `progress.py` catch it and return 403.
+- **Services that raise HTTP errors.** `AuthService`, `CourseService`, `QuizService` and `LearningPathService` raise `fastapi.HTTPException` directly, so they are coupled to HTTP. Moving these to domain exceptions is not decided and is listed as an open item.
+- **Authentication.** `app/core/auth.py` returns 401 with `WWW-Authenticate: Bearer` for missing, malformed, expired or forged tokens and for unknown users, and for a token role claim that does not match the account (`_ensure_role_matches`). `require_role` returns 403 when the authenticated role is not allowed.
+- **Engine errors.** `InvalidMasteryLevel` and `InvalidPolicyConfiguration` are `ValueError` subclasses defined in `app/engine/mastery_policy.py`. There is no `app/engine/exceptions.py`.
+
+---
+
+## 7. Concurrency and Thread-Safety Strategy
+
+- **SQLite connection.** `app/db/session.py` sets `check_same_thread=False` and `timeout=30.0`, so concurrent writers wait for the lock instead of failing at once. `autocommit=False` and `autoflush=False` are set on the session factory.
+- **Sessions.** Repositories open a short-lived session for each call with `with self.session_factory() as session`. `get_db()` exists in `app/db/session.py` but no route uses it.
+- **Single-transaction quiz submission.** `QuizService` writes the attempt, answers, question statistics and adaptive responses in one transaction. It commits once at the end and rolls back on any exception. The resulting 500 includes the exception text in `detail`. This conflicts with the generic-message rule in NFR-14 and is an open item.
+- **Idempotent upserts.** Adaptive settings (`adaptive_repository.py`) and enrolment (`progress_repository.py`) catch `IntegrityError` after a race, roll back, and re-read or accept the existing row. Course prerequisite creation (`course_service.py`) maps `IntegrityError` to 409 instead.
+- **Tests.** `tests/integration/test_concurrency.py` runs parallel workloads on a `ThreadPoolExecutor`. `tests/integration/test_failure_injection.py` covers a database lock during submission, a failure mid-transaction, concurrent submissions with one forced failure, and a database lock during authentication.
+- **Limits.** The code holds no module-level locks. Correctness depends on database constraints, transactions and SQLite's single-writer model. Load testing (NFR-01, NFR-02) has not been done.
+
+---
+
+## 8. Persistence
+
+**ORM models** (`app/models/`, base in `app/db/base.py`) define 15 tables:
+
+| File | Tables |
+| :--- | :--- |
+| `user.py` | `users` |
+| `course.py` | `courses`, `topics`, `topic_prerequisites`, `course_enrollments` |
+| `adaptive.py` | `course_adaptive_settings`, `course_topics`, `student_topic_responses` |
+| `progress.py` | `course_owners`, `quiz_attempts`, `course_question_stats` |
+| `quiz.py` | `questions`, `quizzes`, `quiz_questions`, `attempt_answers` |
+
+**Alembic** (`backend/alembic/`) has two revisions in a linear chain:
+
+1. `7b925b02d747`, initial schema. It creates 12 tables: `users`, `course_adaptive_settings`, `course_enrollments`, `course_owners`, `course_question_stats`, `course_topics`, `questions`, `quiz_attempts`, `quizzes`, `quiz_questions`, `student_topic_responses` and `attempt_answers`.
+2. `64efac80ab14`, M1 course tables. It creates `courses`, `topics` and `topic_prerequisites`, and adds the foreign keys on `course_enrollments`. This is the current head.
+
+`backend/tests/unit/test_migrations.py` checks that a fresh database migrates to head and matches the ORM metadata. `app/main.py` also calls `init_db()` (`create_all`) on import.
+
+**Configuration.** `DATABASE_URL` defaults to `sqlite:///./adaptlearn.db`, relative to the working directory.
+
+**Development seeding.** `UserRepository` seeds the default personas when `ENVIRONMENT` is `development`, `test` or `testing`. The lifespan hook in `app/main.py` sets instructor 1 as owner of course 1 and enrols student 101.
+
+---
+
+## 9. M3 Changes on the Final Build
+
+- **R1, layer violation (FND-29).** `progress.py`, `adaptive.py` and `analytics.py` no longer import repositories. Course access checks moved into services (`767c780`). Router imports of repositories went from 3 to 0.
+- **R2, long method.** `get_current_user` in `app/core/auth.py` was split into token parsing and user resolution (`d4e0d0d`). Its McCabe complexity went from 16 to 6.
+- **R5, missing error boundary.** `app/core/errors.py` gained the `SQLAlchemyError` and catch-all handlers that return the JSON envelope (`c73215d`). The defect was found by failure-injection testing.
+- **Complexity gate.** `backend/pyproject.toml` sets Ruff `C90` with `max-complexity = 10` (`747587d`). `quiz_service.py` and `learning_path_service.py` have temporary per-file ignores until R3 (`submit_quiz_attempt`, 17) and R4 (`get_learning_path`, 19) are merged. Both are in progress.
+- **CI.** `.github/workflows/ci.yml` runs on all branches and on pull requests into `main`. It runs `ruff check .`, `pytest` with a 60% coverage gate, and the frontend `oxlint`, `npm test` and `npm run build` steps (`68e85a4`).
+- **Authentication fix.** `/auth/me` rejects a token whose user no longer exists instead of synthesising a profile (FND-35, `f60c1d4`).
+- **Measured result.** 440 tests passing and 94% line coverage on the M3 final build (7 December 2026).
+- **Open items.** R3 and R4 are in progress. MyPy reports 81 deferred errors (CAPA-M3-07). Services that raise `HTTPException` or import ORM models (section 3 and section 6) remain.

@@ -1,189 +1,153 @@
 # AdaptLearn
 
-> **Adaptive Education Platform**  
-> Semester Project for Software Quality Assurance (SE431) / Software Design & Architecture (SE423)
+> **Adaptive Education Platform**
+> Semester project for Software Quality Assurance (SE431) and Software Design & Architecture (SE423)
 
-AdaptLearn is an intelligent, personalized education platform designed to adapt learning materials, quizzes, and progression paths to individual student capabilities while delivering actionable mastery analytics to instructors.
+AdaptLearn is an adaptive education platform. Instructors manage courses, topics with prerequisites, and quizzes. Students take quizzes, and the platform estimates topic mastery from difficulty-weighted answers, recommends topics to study next, and shows progress to students and mastery analytics to instructors. It is a decoupled monorepo: a FastAPI REST backend under `/api/v1` using SQLite, and a React single-page frontend.
+
+---
+
+## Modules and Owners
+
+| Module | Title | Owner | Status |
+| :--- | :--- | :--- | :--- |
+| **M1** | User & Course Management | Hiba Zulfiqar | Merged to `main` (PR #5) |
+| **M2** | Quiz & Assessment Engine | Mustajaab | Merged to `main` (PR #5) |
+| **M3** | Adaptive Learning Engine | Toqeer Ahmed | Implemented; quality refactor in PR #6 (`feature/m3-quality-refactor`) |
+| **M4** | Personalized Learning Paths | Hiba Zulfiqar | Merged to `main` (PR #5) |
+| **M5** | Progress Analytics & Dashboard | Toqeer Ahmed | Implemented |
 
 ---
 
 ## Technology Stack
 
-- **Frontend**: React 19 (`19.3.1`), Vite 8 (`8.3.8`), Vanilla CSS3 (Responsive design down to 360px per NFR-13)
-- **Backend**: FastAPI (`0.162.5`), Python 3.10+, Uvicorn (`0.54.0`), Pydantic v2 (`2.14.4`)
-- **Computational Engine**: Pure Python standard library (Zero framework imports per NFR-05)
-- **Persistence**: Abstract repository test doubles (`AdaptiveRepository`, `ProgressRepository`); PostgreSQL planned for subsequent sprint
-- **Architecture**: Decoupled monorepo communicating via RESTful JSON APIs (`/api/v1`)
-- **Quality Assurance & Verification**:
-  - **Testing**: Pytest 9 (`9.2.0`), HTTPX TestClient (`87 passed automated tests`)
-  - **Architecture Verification**: Custom AST scanner for pure engine isolation
-  - **Static Analysis**: Ruff (`v0.16.3`), MyPy (`v2.3.0`), Oxlint (`v1.94.0`)
-  - **Continuous Integration**: GitHub Actions (`.github/workflows/ci.yml`)
+- **Backend**: Python 3.10+, FastAPI, Pydantic v2 with pydantic-settings, SQLAlchemy 2.0 ORM, Alembic, PyJWT (HS256), bcrypt, Uvicorn. Version bounds are in `backend/requirements.txt`.
+- **Adaptive engine**: pure Python standard library, with no FastAPI, SQLAlchemy or Pydantic imports (NFR-05).
+- **Persistence**: SQLite (default `sqlite:///./adaptlearn.db`). PostgreSQL was planned but is not used.
+- **Frontend**: React 19, Vite 8, plain CSS, React Context API. Versions are in `frontend/package.json`.
+- **Quality tooling**: pytest with pytest-cov, Ruff (including McCabe complexity), oxlint, the Node test runner, and GitHub Actions.
 
 ---
 
-## Team & Module Ownership
+## Setup
 
-| Module | Title | Lead | Scope & Status |
-| :--- | :--- | :--- | :--- |
-| **M1** | User & Course Management | **Hiba** | User registration, authentication, RBAC, course creation & enrollment. *(Awaiting merge to main)* |
-| **M2** | Quiz & Assessment Engine | **Mustajaab** | Question banks, test generation, grading, submission processing. *(Awaiting merge to main)* |
-| **M3** | Adaptive Learning Engine | **Toqeer** | Mastery estimation, difficulty adjustment, recommendation strategy. **(100% Implemented & Verified)** |
-| **M4** | Personalized Learning Paths | **Hiba** | Adaptive curriculum sequencing, prerequisite graphs, milestone tracking. *(Engine ranking verified)* |
-| **M5** | Progress Analytics / Dashboard | **Toqeer** | Student progress dashboard, mastery reports, instructor insights. **(100% Implemented & Verified)** |
+Prerequisites: Python 3.10+ and Node.js 20 with npm. CI uses Python 3.10 and Node 20.
 
----
+Create a fresh virtual environment on each machine. Do not reuse one created on another OS.
 
-## Project Structure
+### Backend: Windows (PowerShell)
 
-```
-AdaptLearn/
-├── frontend/                     # React client application (Vite)
-│   ├── src/
-│   │   ├── api/                  # Reusable API client (client.js) with Bearer token injection
-│   │   ├── components/           # Navbar, StudentDashboard, InstructorAnalytics, AdaptiveSettings, etc.
-│   │   ├── context/              # AuthContext with persona switcher
-│   │   ├── App.jsx               # View router & view orchestration
-│   │   ├── App.css               # Component styling & responsive layouts
-│   │   └── main.jsx              # Application entry point
-│   ├── package.json              # Node dependencies and scripts
-│   └── vite.config.js            # Vite build configuration
-├── backend/                      # FastAPI application
-│   ├── app/
-│   │   ├── api/v1/endpoints/     # REST routers (adaptive, progress, analytics, health)
-│   │   ├── core/                 # Settings (config.py), error handlers (errors.py), auth (auth.py)
-│   │   ├── engine/               # Pure Python domain core: calculator, policy, recommendations [NFR-05]
-│   │   ├── repositories/         # Abstract repository doubles (adaptive_repository, progress_repository)
-│   │   ├── schemas/              # Pydantic validation DTOs (adaptive, progress, analytics, health)
-│   │   ├── services/             # Business services (adaptive_service, progress_service, analytics_service)
-│   │   └── main.py               # FastAPI app entry point & CORS
-│   ├── tests/                    # 246 automated tests
-│   │   ├── architecture/         # AST scanner verifying pure engine isolation
-│   │   ├── integration/          # API endpoint and cross-module integration tests
-│   │   └── unit/                 # Pure domain algorithmic unit tests
-│   ├── pyproject.toml            # Ruff, Pytest, and Flake8-Bugbear configuration
-│   └── requirements.txt          # Python dependencies
-├── docs/                         # Comprehensive project documentation
-│   ├── sqa/                      # RTM, Risk Register, V&V Plan, Static Analysis, Inspection, Defect Log, CAPA
-│   ├── ai-usage-log.md           # Authentic 32-entry AI usage log
-│   ├── api.md                    # Cross-module API contracts
-│   ├── decisions.md              # Architecture Decision Records (ADRs D1–D7, CR-01, CR-02)
-│   ├── architecture_overview.md  # System architecture & Mermaid flow diagrams
-│   ├── FINAL_M2_AUDIT.md         # Official pre-submission audit report
-│   └── M2_SUBMISSION_PACKAGE.md  # Official submission package & rubric checklist
-├── .github/                      # CI workflow & issue/PR templates
-└── README.md                     # Main project guide
-```
+From the project root:
 
----
-
-## Local Setup & Run Guide (Windows)
-
-### 1. Backend Setup & Run
-
-1. Open a PowerShell terminal and navigate to the project directory:
-   ```powershell
-   cd "D:\Study Material\Seven Semester\Software Quality Assurance SE431\Project"
-   ```
-2. Activate the virtual environment:
-   ```powershell
-   .\backend\venv\Scripts\Activate.ps1
-   ```
-   *(If script execution is disabled, run `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` first).*
-
-3. Database Initialization & Alembic Migrations:
-   - **For a fresh installation / new database**:
-     ```powershell
-     cd backend
-     ..\backend\venv\Scripts\alembic.exe upgrade head
-     cd ..
-     ```
-   - **For an existing unmanaged database (e.g. existing `adaptlearn.db`)**:
-     ```powershell
-     # Bring existing database under Alembic version control without recreating tables:
-     cd backend
-     ..\backend\venv\Scripts\alembic.exe stamp head
-     cd ..
-     ```
-   - **Check current database revision**:
-     ```powershell
-     cd backend
-     ..\backend\venv\Scripts\alembic.exe current
-     cd ..
-     ```
-   - **Generate future schema migrations**:
-     ```powershell
-     cd backend
-     ..\backend\venv\Scripts\alembic.exe revision --autogenerate -m "describe_changes"
-     cd ..
-     ```
-
-4. Start the FastAPI development server:
-   ```powershell
-   $env:PYTHONPATH='backend'
-   .\backend\venv\Scripts\uvicorn app.main:app --reload --port 8000
-   ```
-5. The API is now live at:
-   - Root Health: [http://localhost:8000/health](http://localhost:8000/health)
-   - Interactive Swagger Documentation: [http://localhost:8000/docs](http://localhost:8000/docs)
-   - Alternative ReDoc Documentation: [http://localhost:8000/redoc](http://localhost:8000/redoc)
-
----
-
-### 2. Frontend Setup & Run
-
-1. Open a separate PowerShell terminal and navigate to `frontend`:
-   ```powershell
-   cd frontend
-   npm run dev
-   ```
-2. Open your browser and navigate to:
-   ```
-   http://localhost:5173
-   ```
-3. Use the **Persona Switcher** in the navigation bar to test the application under different roles:
-   - **Student (`student1` - Toqeer Ahmed)**: View progress dashboard, completion %, and recommendations.
-   - **Instructor (`inst1` - Dr. Mustajaab)**: View topic mastery distributions, student roster matrix, and question statistics.
-   - **Unauthorized Student (`student2`)**: Verifies 403 Forbidden privacy boundary.
-   - **Unauthorized Instructor (`inst2`)**: Verifies 403 Forbidden course ownership boundary.
-
----
-
-## Automated Verification & Testing
-
-All test suites and static analysis tools execute locally with 100% pass rates:
-
-### 1. Run Backend Pytest Suite (246 Tests)
 ```powershell
-$env:PYTHONPATH='backend'
-.\backend\venv\Scripts\pytest backend/tests -v
+python -m venv backend\venv
+backend\venv\Scripts\python.exe -m pip install -r backend\requirements.txt
+cd backend
+venv\Scripts\alembic.exe upgrade head
+venv\Scripts\uvicorn.exe app.main:app --reload --port 8000
 ```
 
-### 2. Run Static Analysis & Linters
-```powershell
-# Python linter (Ruff)
-ruff check backend
+If you prefer to activate the environment, run `venv\Scripts\Activate.ps1` from `backend`. If script execution is blocked, first run `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass`.
 
-# Python type checker (MyPy)
-mypy backend/app
+### Backend: macOS / Linux
 
-# Frontend linter (Oxlint)
-npx --prefix frontend oxlint
+```bash
+cd backend
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+alembic upgrade head
+uvicorn app.main:app --reload --port 8000
 ```
 
-### 3. Verify Frontend Production Build
-```powershell
-npm run --prefix frontend build
+Once the server is running:
+
+- Health check: http://localhost:8000/health
+- Swagger UI: http://localhost:8000/docs
+- ReDoc: http://localhost:8000/redoc
+
+Run `alembic upgrade head` before the first start. To add a schema change, run `alembic revision --autogenerate -m "describe_changes"` and then `alembic upgrade head`. The app also calls `create_all` on import, but Alembic migrations are the versioned path.
+
+### Frontend (Windows, macOS and Linux)
+
+In a second terminal:
+
+```bash
+cd frontend
+npm ci
+npm run dev
 ```
+
+Open http://localhost:5173. The frontend calls the backend at `http://localhost:8000`. Set `VITE_API_URL` to change this.
 
 ---
 
-## Milestone 2 Evaluation & SQA Deliverables
+## Seeded Demo Accounts
 
-For the Milestone 2 academic evaluation, consult the following verified quality artifacts:
-- **[Final Submission Package](docs/M2_SUBMISSION_PACKAGE.md)**: Rubric checklist, demo script, and artifact index.
-- **[Pre-Submission Audit Report](docs/FINAL_M2_AUDIT.md)**: Comprehensive pre-submission audit (Verdict: CONDITIONAL GO).
-- **[Requirements Traceability Matrix](docs/sqa/requirements_traceability_matrix.md)**: 47 requirements mapped to 246 automated tests.
-- **[Static Analysis Report](docs/sqa/static_analysis_report.md)**: Run 1 (188 issues) vs Run 2 (0 issues).
-- **[Formal Fagan Inspection Package](docs/sqa/formal_inspection_report.md)**: IEEE 1028 inspection package covering 513 LOC in `app/engine/`.
-- **[AI Usage Log](docs/ai-usage-log.md)**: Entries 1 through 32 covering all development prompts, cross-module integrations, and human verifications.
+When `ENVIRONMENT` is `development`, `test` or `testing` (the default is `development`), the backend seeds accounts in `backend/app/repositories/user_repository.py`. The app's startup hook in `backend/app/main.py` makes Prof. Ada Lovelace the owner of course 1 and enrols Alice Student in it.
+
+The frontend persona buttons in `frontend/src/context/presets.js` log in through the live backend. The persona accounts share the password `Password123!`:
+
+| Persona | Email | ID | Role | Purpose |
+| :--- | :--- | :--- | :--- | :--- |
+| Alice Student | `alice@student.adaptlearn.edu` | 101 | student | Enrolled in course 1 |
+| Prof. Ada Lovelace | `lovelace@instructor.adaptlearn.edu` | 1 | instructor | Owns course 1 |
+| Prof. Alan Turing | `turing@instructor.adaptlearn.edu` | 2 | instructor | Non-owner, so access to course 1 returns 403 |
+
+`user_repository.py` also seeds several extra development personas, such as Bob Student (ID 102).
+
+---
+
+## Quality Checks
+
+Run these from `backend` unless noted.
+
+```bash
+# Tests with coverage (pytest-cov is not in requirements.txt; CI installs it separately)
+pip install pytest-cov
+pytest --cov=app --cov-report=term
+
+# Lint and complexity gate (rules in backend/pyproject.toml)
+ruff check .
+
+# Frontend, from frontend
+npx oxlint src
+npm test
+npm run build
+```
+
+The architecture tests in `backend/tests/architecture/test_layers.py` run as part of pytest.
+
+Measured on the M3 final build on 7 December 2026: 440 tests passing and 94% line coverage. The CI coverage gate is 60%. MyPy is not part of CI or the gates above.
+
+---
+
+## Continuous Integration
+
+`.github/workflows/ci.yml` runs on every push to any branch and on pull requests into `main`. It has two jobs:
+
+- **Backend Tests** (Ubuntu, Python 3.10): installs `requirements.txt` and `pytest-cov`, runs `ruff check .`, then runs `pytest -q --cov=app --cov-fail-under=60` and uploads `coverage.xml` as an artifact.
+- **Frontend Build** (Ubuntu, Node 20): runs `npm ci`, `npx oxlint src`, `npm test` and `npm run build`.
+
+---
+
+## Documentation
+
+- **Architecture**: [docs/architecture_overview.md](docs/architecture_overview.md)
+- **API contracts and decisions**: [docs/api.md](docs/api.md), [docs/decisions.md](docs/decisions.md)
+- **SQA plan and measurement**: [docs/sqa/SQAP.md](docs/sqa/SQAP.md) (IEEE 730 SQA plan), [docs/sqa/GQM.md](docs/sqa/GQM.md) (GQM programme)
+- **Milestone 3 audit and refactoring**: [docs/sqa/M3_final_audit.md](docs/sqa/M3_final_audit.md) (final audit and CAPA closure), [docs/sqa/refactoring/REFACTORING_LOG.md](docs/sqa/refactoring/REFACTORING_LOG.md) (R1, R2 and R5 before/after evidence; R3 and R4 in progress)
+- **Milestone 2 reports**: [docs/M2_SUBMISSION_PACKAGE.md](docs/M2_SUBMISSION_PACKAGE.md), [docs/FINAL_M2_AUDIT.md](docs/FINAL_M2_AUDIT.md), [docs/milestone2/](docs/milestone2/), and [docs/sqa/requirements_traceability_matrix.md](docs/sqa/requirements_traceability_matrix.md)
+
+- **Milestone 3 reports**: [docs/milestone3/SE423_Milestone3_Report.md](docs/milestone3/SE423_Milestone3_Report.md) and [docs/milestone3/SE431_Milestone3_Report.md](docs/milestone3/SE431_Milestone3_Report.md) (PDF copies alongside)
+
+---
+
+## Known Limitations
+
+- **No UI for course creation, enrolment, topic and prerequisite management, or learning paths.** These are backend-only. Use Swagger at http://localhost:8000/docs. Log in with `POST /api/v1/auth/login` and paste the returned `access_token` as `Bearer <token>`.
+- **Hardcoded course.** The frontend uses course ID 1.
+- **SQLite instead of PostgreSQL.** This is a documented deviation.
+- **Legacy development tokens.** `ALLOW_DEV_TOKENS` enables `Bearer token-<id>-<role>` in development. Settings validation rejects this in production.
+- **No load or usability tests.** NFR-01, NFR-02, NFR-12 and NFR-13 are not verified by automated tests.
+- **MyPy is not gated.** It reports 81 errors from legacy `Column()` typing, deferred under CAPA-M3-07.
