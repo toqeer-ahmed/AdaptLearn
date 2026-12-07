@@ -336,17 +336,12 @@ class TestFailureInjection:
         assert persisted_answers == len(successes) * len(questions)
         assert persisted_responses == len(successes) * len(questions)
 
-    @pytest.mark.xfail(
-        strict=True,
-        reason=(
-            "DEFECT: app/core/errors.py registers no catch-all Exception handler, and "
-            "app/core/auth.py:140 (get_current_user) does not catch sqlalchemy errors. A database "
-            "lock during token validation escapes as a plain-text 500 'Internal Server Error' "
-            "instead of the JSON error envelope."
-        ),
-    )
     def test_database_lock_during_authentication_returns_json_envelope(self, failure_env):
-        """Scenario 1 extension (NFR-14): database lock while validating the bearer token."""
+        """Scenario 1 extension (NFR-14): database lock while validating the bearer token.
+
+        Regression test for the defect found in M3 failure injection: previously a plain-text
+        500 escaped because no handler covered SQLAlchemy errors raised outside services.
+        """
         client = failure_env["client"]
         quiz = failure_env["quiz"]
 
