@@ -61,7 +61,7 @@ Core-logic coverage at the final commit (`2bea4a9`), with the earlier `c03d184` 
 
 Frontend supporting check: `npm test` gives 16 passed after DEF-M3-003 and the health-badge fix (was 4: 4 auth client, 4 progress view, 5 analytics view, 3 health view). The four original tests covered only the auth client.
 
-M1.4 CI: GitHub Actions recorded 41 runs from 20 Nov to 7 Dec 2026 (counted before PR #14 was pushed). 40 succeeded and 1 failed, a success rate of 40/41 (98%). The single failure (21 Nov, `main`) was a test-collection error, fixed by commit `fb4d3c5`.
+M1.4 CI: GitHub Actions recorded 44 runs from 20 Nov to 7 Dec 2026 (counted after PR #14 was merged). 43 succeeded and 1 failed, a success rate of 43/44 (98%). The single failure (21 Nov, `main`) was a test-collection error, fixed by commit `fb4d3c5`.
 
 ### Q2: Complexity and layering
 

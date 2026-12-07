@@ -157,7 +157,7 @@ The programme is in `docs/sqa/GQM.md`, owned by Toqeer Ahmed, with data collecte
 | M3 final (R3, R4 merged) | `2bea4a9` | 489 / 489 | 95% (2,984) |
 | FND-006 and DEF-M3-003 fixes (PR #14) | `fdbdb31` | 493 / 493 | 95% (2,994) |
 
-CI from 20 November to 7 December: 41 runs, 40 succeeded, 1 failed (fixed by `fb4d3c5`), counted on 7 Dec before PR #14 was pushed. The success rate is 98% (40 of 41).
+CI from 20 November to 7 December: 44 runs, 43 succeeded, 1 failed (fixed by `fb4d3c5`), counted on 7 Dec after PR #14 was merged. The success rate is 98% (43 of 44).
 
 **Q2: complexity and layering**
 
