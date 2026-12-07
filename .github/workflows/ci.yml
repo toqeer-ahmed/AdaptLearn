@@ -1,8 +1,11 @@
 name: Continuous Integration
 
+# Quality gates (SE423 M3 / SE431):
+#   - Runs on every push (any branch) and on pull requests into main, so the
+#     automated test suite runs automatically on every change.
 on:
   push:
-    branches: [ main ]
+    branches: [ '**' ]
   pull_request:
     branches: [ main ]
 
@@ -31,9 +34,24 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
+          pip install pytest-cov
 
-      - name: Run Pytest suite
-        run: pytest -v
+      # Gate 1: lint (ruff, pinned in requirements.txt) catches style and
+      # common bug patterns before tests run.
+      - name: Lint with Ruff
+        run: ruff check .
+
+      # Gate 2: tests must pass AND line coverage of app/ must be at least 60%.
+      # The XML report is uploaded as an artifact for later inspection.
+      - name: Run Pytest suite with coverage gate
+        run: pytest -q --cov=app --cov-report=term --cov-report=xml --cov-fail-under=60
+
+      - name: Upload coverage report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage-report
+          path: backend/coverage.xml
 
   frontend-build:
     name: Frontend Build (React & Vite)
@@ -56,6 +74,13 @@ jobs:
       - name: Install dependencies (clean install)
         run: npm ci
 
+      # Gate 1: static lint of frontend source with oxlint (devDependency).
+      - name: Lint frontend with oxlint
+        run: npx oxlint src
+
+      # Gate 2: frontend unit tests (node:test) must pass before the build.
+      - name: Run frontend tests
+        run: npm test
+
       - name: Verify production build
         run: npm run build
-
