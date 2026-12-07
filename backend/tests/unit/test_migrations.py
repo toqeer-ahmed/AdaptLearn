@@ -13,18 +13,19 @@ import tempfile
 from pathlib import Path
 
 import pytest
+from alembic.autogenerate import compare_metadata
 from alembic.config import Config
+from alembic.migration import MigrationContext
 from sqlalchemy import inspect
 
 import app.models  # noqa: F401 - ensure all ORM models are registered
 from alembic import command
-from alembic.autogenerate import compare_metadata
-from alembic.migration import MigrationContext
 from app.db.base import Base
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent.parent
 ALEMBIC_INI_PATH = BACKEND_DIR / "alembic.ini"
-HEAD_REVISION = "7b925b02d747"
+INITIAL_REVISION = "7b925b02d747"
+HEAD_REVISION = "64efac80ab14"
 
 EXPECTED_APPLICATION_TABLES = {
     "users",
@@ -75,8 +76,8 @@ class TestAlembicMigrationInfrastructure:
         assert ALEMBIC_INI_PATH.exists(), "alembic.ini must exist in backend root"
         env_py = BACKEND_DIR / "alembic" / "env.py"
         assert env_py.exists(), "backend/alembic/env.py must exist"
-        version_file = BACKEND_DIR / "alembic" / "versions" / f"{HEAD_REVISION}_initial_schema.py"
-        assert version_file.exists(), f"Initial migration {HEAD_REVISION}_initial_schema.py must exist"
+        version_file = BACKEND_DIR / "alembic" / "versions" / f"{INITIAL_REVISION}_initial_schema.py"
+        assert version_file.exists(), f"Initial migration {INITIAL_REVISION}_initial_schema.py must exist"
 
     def test_alembic_ini_contains_no_hardcoded_credentials(self):
         """Verify alembic.ini does not expose committed database credentials."""
