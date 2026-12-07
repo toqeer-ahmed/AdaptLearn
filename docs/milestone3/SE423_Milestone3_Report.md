@@ -226,12 +226,12 @@ Statistics are for runs from 20 November to 7 December 2026, collected at the ti
 
 | Measure | Value |
 | :--- | :---: |
-| Total runs (to 7 Dec, before PR #14) | 41 |
-| Successful | 40 |
+| Total runs (20 Nov to 7 Dec, after PR #14) | 44 |
+| Successful | 43 |
 | Failed (fixed) | 1 (21 November, fixed in `fb4d3c5`) |
-| Success rate | 40 of 41 (98%) |
+| Success rate | 43 of 44 (98%) |
 
-Screenshots of the run history and links to individual runs are to be attached in the appendix.
+A screenshot of the run history is in the appendix. Every run is listed at https://github.com/toqeer-ahmed/AdaptLearn/actions.
 
 ---
 
@@ -365,7 +365,9 @@ The frontend views are authored in commit `7d6a7c4` by `toqeer-ahmed`. Any membe
 
 ## Appendix A — CI run evidence (screenshots attached in PDF)
 
-[Placeholder. Screenshots of the 41 CI runs and links to the individual runs are to be attached in the PDF version of this report.]
+GitHub Actions run history, taken 7 Dec 2026 after PR #14 was merged. It shows the 11 most recent of the 44 runs, all green. The one failed run (21 Nov, fixed in `fb4d3c5`) is older and not in view. Full list: https://github.com/toqeer-ahmed/AdaptLearn/actions
+
+![GitHub Actions run history](images/ci_runs.png)
 
 ---
 
