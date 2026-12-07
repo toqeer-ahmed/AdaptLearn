@@ -366,8 +366,8 @@ export function AssessmentView() {
         </div>
         <p className="status-banner-text">
           Quiz attempts and student submissions are graded atomically in SQLite. Correct answers are stripped
-          server-side for active test-takers (FR-11). Graded attempts immediately trigger Bayesian-style mastery
-          recalculations in Module 3 (FR-16) and update error metrics in Module 5 (FR-24).
+          server-side for active test-takers (FR-11). Graded attempts immediately trigger difficulty-weighted mastery
+          recalculation in Module 3 (FR-16) and update error metrics in Module 5 (FR-24).
         </p>
       </div>
 
