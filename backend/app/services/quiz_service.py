@@ -57,7 +57,6 @@ from app.schemas.quiz import (
     TopicScoreBreakdown,
 )
 
-
 logger = logging.getLogger(__name__)
 
 
