@@ -9,6 +9,7 @@ Requirements Traceability:
 """
 import json
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.db.session import SessionLocal, init_db
@@ -53,7 +54,7 @@ class AdaptiveRepository:
             )
 
     def save_course_settings(self, course_id: int, params: MasteryParameters) -> MasteryParameters:
-        """Persist updated adaptive parameters for a course."""
+        """Persist updated adaptive parameters for a course with concurrent upsert protection."""
         with self.session_factory() as session:
             row = session.query(CourseSettingsModel).filter_by(course_id=course_id).first()
             if row is None:
@@ -68,7 +69,21 @@ class AdaptiveRepository:
             row.proficient_threshold = params.proficient_threshold
             row.min_responses = params.min_responses
 
-            session.commit()
+            try:
+                session.commit()
+            except IntegrityError:
+                # Concurrent transaction inserted settings row first; re-fetch and update
+                session.rollback()
+                row = session.query(CourseSettingsModel).filter_by(course_id=course_id).first()
+                if row is not None:
+                    row.window_size = params.window_size
+                    row.easy_weight = params.easy_weight
+                    row.medium_weight = params.medium_weight
+                    row.hard_weight = params.hard_weight
+                    row.weak_threshold = params.weak_threshold
+                    row.proficient_threshold = params.proficient_threshold
+                    row.min_responses = params.min_responses
+                    session.commit()
             return params
 
     def get_student_topic_responses(self, student_id: int, topic_id: int) -> list[ResponseRecord]:
